@@ -6,7 +6,7 @@ NET.newCode = () => { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let o = ''; 
 
 /* --- Servidor propio en Netlify --- */
 const web = {id: 'web', label: 'servidor propio'};
-const api = async (path, body) => { const r = await fetch('/api/' + path, body ? {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(body)} : {cache: 'no-store'}); if (!r.ok && r.status !== 409) throw new Error('El servidor no responde (' + r.status + ')'); return r.json(); };
+const api = async (path, body) => { const r = await fetch('/api/' + path, body ? {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(body)} : {cache: 'no-store'}); if (!r.ok && r.status !== 409) { let m = ''; try { m = (await r.json()).error; } catch (e) {} throw new Error(m || 'El servidor no responde (' + r.status + ')'); } return r.json(); };
 web.create = (c, meta) => api(c + '/meta', meta).then(r => r.ok);
 web.seat = (c, i, v) => api(c + '/seat-' + i, v).then(r => r.ok);
 web.turn = (c, n, v) => api(c + '/turn-' + pad(n), v).then(r => r.ok || r.igual);

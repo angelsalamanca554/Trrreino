@@ -1,0 +1,43 @@
+// Perfiles de Trirreino: nombre y contraseña, monedas, tribus compradas e historial.
+import { randomBytes, scryptSync, timingSafeEqual, createHash } from 'node:crypto';
+import '../../src/engine.js';
+import '../../src/ai.js';
+const G = globalThis.TRI, AI = globalThis.TRI_AI;
+export const INICIO = 2, PRECIO = 1, PREMIO = 1; // monedas al empezar, lo que cuesta una tribu y lo que da una victoria
+const err = (error, status = 400) => ({ status, body: { error } });
+export const slug = n => String(n || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const hash = (c, sal) => scryptSync(String(c), sal, 32).toString('hex'), sha = t => createHash('sha256').update(t).digest('hex');
+const igual = (a, b) => { const x = Buffer.from(a), y = Buffer.from(b); return x.length === y.length && timingSafeEqual(x, y); };
+const clave = id => 'perfil/' + id;
+/* lo que ve el propio jugador; la contraseña y las sesiones no salen nunca */
+const vista = p => ({ n: p.n, m: p.m, t: p.t, j: p.j, g: p.g, vs: p.vs, ult: p.ult });
+/* cambia un perfil sin pisar otro cambio simultáneo; f devuelve un error, o false para no guardar */
+async function cambia(store, id, f) { for (let i = 0; i < 6; i++) { const r = await store.getWithMetadata(clave(id), { type: 'json' }); if (!r) return { error: err('Ese perfil no existe', 404) }; const p = r.data, e = f(p); if (e && e.status) return { error: e }; if (e === false) return { p }; const w = await store.setJSON(clave(id), p, { onlyIfMatch: r.etag }); if (!w || w.modified !== false) return { p }; await new Promise(k => setTimeout(k, 40 + Math.random() * 120)); } return { error: err('Prueba otra vez', 409) }; }
+/* perfil al que pertenece una sesión */
+export async function quien(store, tk) { const [id, s] = String(tk || '').split('.'); if (!/^[a-z0-9-]{2,20}$/.test(id || '') || !s) return null; const p = await store.get(clave(id), { type: 'json' }); return p && p.s.includes(sha(s)) ? { id, p } : null; }
+const sesion = p => { const s = randomBytes(24).toString('hex'); p.s = [sha(s), ...p.s].slice(0, 8); return s; };
+/* apunta una partida terminada, una sola vez por partida */
+const apunta = (p, id, x) => { if (p.ids.includes(id)) return false; p.ids = [id, ...p.ids].slice(0, 400); p.j++; if (x.gano) { p.g++; p.m += PREMIO; }
+  for (const r of x.rivales) { const v = p.vs[r.id] = p.vs[r.id] || { n: r.n, j: 0, g: 0, p: 0 }; v.n = r.n; v.j++; if (x.gano) v.g++; else if (r.gano) v.p++; }
+  p.ult = [{ f: x.f, g: x.gano ? 1 : 0, t: x.tribu, d: x.donde, c: x.con, w: x.ganador }, ...p.ult].slice(0, 20); };
+/* repite una sala entera con las reglas del juego para saber quién ganó de verdad */
+export function repite(meta, seats, turns) { const u = [], cfg = { ...meta, players: [0, 1, 2].map(k => { let t = seats[k].tribe; if (!G.TRIBES[t] || u.includes(t)) { const L = G.TRIBE_KEYS.filter(q => ![0, 1, 2].some(z => seats[z].tribe === q) && !u.includes(q)); t = L[Math.abs(meta.seed | 0) % L.length]; } u.push(t); return { name: String(seats[k].name).slice(0, 14), tribe: t, bot: !!seats[k].bot }; }) };
+  const s = G.create(cfg); let n = 0, tope = 0; while (!s.over && tope++ < 3000) { if (s.players[s.cur].bot) { AI.turn(s); continue; } const v = turns[n++]; if (!v || !Array.isArray(v.a)) return null; for (const a of v.a) { if (s.over) break; G.apply(s, a, []); } } return s.over ? { w: s.over.w, tribus: u } : null; }
+
+export async function perfiles(op, b, store, sala) {
+  if (op === 'crear') { const n = String(b.n || '').trim().replace(/\s+/g, ' ').slice(0, 14), id = slug(n), c = String(b.c || ''); if (id.length < 2 || id.length > 20) return err('El nombre necesita al menos 2 letras o números'); if (c.length < 4 || c.length > 100) return err('La contraseña necesita al menos 4 caracteres');
+    const sal = randomBytes(16).toString('hex'), p = { n, sal, h: hash(c, sal), s: [], m: INICIO, t: [], j: 0, g: 0, vs: {}, ult: [], ids: [], mal: 0, hasta: 0 }, s = sesion(p), r = await store.setJSON(clave(id), p, { onlyIfNew: true }); if (r && r.modified === false) return err('Ese nombre ya está cogido. Si es tuyo, entra con tu contraseña.', 409); return { body: { tk: id + '.' + s, ...vista(p) } }; }
+  if (op === 'entrar') { const id = slug(b.n); if (!id) return err('Escribe tu nombre'); let s = null, falla = null; const r = await cambia(store, id, p => { falla = null; if (p.hasta > Date.now()) return err('Demasiados intentos. Espera unos minutos.', 429); if (!igual(p.h, hash(b.c, p.sal))) { falla = err('La contraseña no es correcta', 401); if (++p.mal >= 8) { p.mal = 0; p.hasta = Date.now() + 300000; } return; } p.mal = 0; s = sesion(p); }); if (r.error) return r.error; return falla || { body: { tk: id + '.' + s, ...vista(r.p) } }; }
+  const q = await quien(store, b.tk); if (!q) return err('Vuelve a entrar en tu perfil', 401);
+  if (op === 'yo') return { body: vista(q.p) };
+  if (op === 'salir') { const h = sha(String(b.tk).split('.')[1]); await cambia(store, q.id, p => { p.s = p.s.filter(x => x !== h); }); return { body: { ok: true } }; }
+  if (op === 'compra') { if (!Object.hasOwn(G.TRIBES, String(b.t))) return err('Esa tribu no existe'); const r = await cambia(store, q.id, p => { if (p.t.includes(b.t)) return false; if (p.m < PRECIO) return err('No tienes monedas. Gana una partida para conseguir otra.', 402); p.m -= PRECIO; p.t.push(b.t); }); return r.error || { body: vista(r.p) }; }
+  if (op === 'fin' && b.code) { const code = String(b.code); if (!/^[A-Z0-9]{5}$/.test(code)) return err('Sala no válida'); const { meta, seats, turns } = await sala(code); if (!meta || ![0, 1, 2].every(i => seats[i])) return err('Esa sala no existe', 404); if (![0, 1, 2].some(i => seats[i].p === q.id)) return { body: { ...vista(q.p), cuenta: false } };
+    let f = await store.get(code + '/fin', { type: 'json' }); if (!f) { f = repite(meta, seats, turns); if (!f) return err('La partida no ha terminado todavía', 409); f.f = Date.now(); await store.setJSON(code + '/fin', f, { onlyIfNew: true }); }
+    /* se apunta a los tres, aunque alguno no llegue a abrir el final */
+    let mio = null; for (const i of [0, 1, 2]) if (seats[i].p) { const r = await cambia(store, seats[i].p, p => apunta(p, code, { gano: f.w === i, tribu: f.tribus[i], donde: 'online', f: f.f, ganador: seats[f.w].name, con: [0, 1, 2].filter(k => k !== i).map(k => seats[k].name), rivales: [0, 1, 2].filter(k => k !== i && seats[k].p && seats[k].p !== seats[i].p).map(k => ({ id: seats[k].p, n: seats[k].name, gano: f.w === k })) })); if (seats[i].p === q.id && r.p) mio = r.p; }
+    return { body: vista(mio || q.p) }; }
+  /* contra bots o por mensajes no hay sala que repetir: lo cuenta el propio móvil */
+  if (op === 'fin') { const id = String(b.id || ''); if (!/^[a-z0-9]{6,20}$/i.test(id)) return err('Partida no válida'); const r = await cambia(store, q.id, p => apunta(p, id, { gano: b.g === true, tribu: Object.hasOwn(G.TRIBES, String(b.t)) ? b.t : '', donde: b.d === 'msg' ? 'msg' : 'bots', f: Date.now(), ganador: String(b.w || '').slice(0, 14), con: (Array.isArray(b.con) ? b.con : []).slice(0, 2).map(x => String(x).slice(0, 14)), rivales: [] })); return r.error || { body: vista(r.p) }; }
+  return err('Petición no válida');
+}
