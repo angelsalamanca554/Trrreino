@@ -1,6 +1,6 @@
 # Trirreino
 
-Juego web de estrategia por turnos para tres jugadores, en el móvil (Android y iPhone). Dieciocho tribus con economías distintas, mapa isométrico igualado, salas online con código, partidas por mensajes, contra bots o pasándose un solo móvil.
+Juego web de estrategia por turnos para dos o tres jugadores, en el móvil (Android y iPhone). Dieciocho tribus con economías distintas, mapa isométrico igualado, duelo 1 contra 1 con mapa propio en espejo, salas online con código, partidas por mensajes, contra bots o pasándose un solo móvil.
 
 **Jugar:** https://trirreino.netlify.app
 

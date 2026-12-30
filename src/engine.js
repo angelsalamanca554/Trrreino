@@ -222,6 +222,8 @@ const TRIBES = G.TRIBES = {
 G.tinfo = (tr, k) => { const x = (TRIBES[tr].tn || {})[k]; return {n: x ? x[0] : TECH[k].n, d: x ? x[1] : TECH[k].d}; };
 G.TRIBE_KEYS = Object.keys(TRIBES);
 G.SEAT_BONUS = [0, 1, 1];
+G.DUEL_BONUS = [0, 1];
+G.DUEL_ST = {marea: 2, vispera: 2, aurea: 3, abaco: 2, musgo: 2, escarcha: -3, abisal: 1, brasa: -2, duna: -2, calaca: -1, confite: -4, farandula: -2, colmillo: 6, cefira: 3}; // ajuste de estrellas iniciales solo en duelo
 
 /* ---------- Edificios ---------- on: terreno */
 const B = G.BUILD = {
@@ -429,17 +431,62 @@ function makeSquare(s) {
   throw new Error('mapa');
 }
 
+/* Duelo (2 jugadores): tablero cuadrado con simetría central, así los dos tienen exactamente lo mismo */
+G.DUEL_SIZES = {15: 5, 19: 8};
+function makeDuel(s) {
+  const N = s.N, want = G.DUEL_SIZES[N], tp = G.topo(N), T = tp.T, id = (x, y) => y * N + x, m = t => T - 1 - t, mid = (N - 1) / 2, center = id(mid, mid), cap = id(3, 3), caps = [cap, m(cap)];
+  const mitad = []; for (let t = 0; t < T; t++) { const x = t % N, y = Math.floor(t / N); if (x + y < N - 1 || (x + y === N - 1 && x < mid)) mitad.push(t); }
+  for (let tries = 0; tries < 2000; tries++) {
+    const terr = Array(T).fill('campo'), res = Array(T).fill(''), vil = Array(T).fill(0);
+    const put = (arr, t, v) => { arr[t] = arr[m(t)] = v; };
+    for (const t of mitad) { const r = rnd(s); put(terr, t, r < .48 ? 'campo' : r < .85 ? 'bosque' : 'monte'); }
+    put(terr, center, 'campo');
+    for (let l = 0; l < (N > 15 ? 4 : 2); l++) { const blob = [pick(s, mitad)], size = 4 + Math.floor(rnd(s) * 6); let g = 0;
+      while (blob.length < size && g++ < 60) { const n = pick(s, tp.nbr[pick(s, blob)]); if (!blob.includes(n)) blob.push(n); }
+      blob.forEach(t => { if (tp.d(t, caps[0]) > 1 && tp.d(t, caps[1]) > 1) put(terr, t, 'agua'); }); }
+    const ring = tp.rings[cap][1]; let best = null, bw = -1;
+    for (const a of shuffle(s, ring)) for (const b of tp.nbr[a]) if (ring.includes(b)) { const w = [...new Set([...tp.nbr[a], ...tp.nbr[b]])].filter(x => tp.d(x, cap) === 2 && terr[x] === 'agua').length; if (w > bw) { bw = w; best = [a, b]; } }
+    put(terr, cap, 'campo'); put(res, cap, '');
+    const kit = [['campo', 'fruta'], ['campo', 'fruta'], ['bosque', 'animal'], ['bosque', 'animal'], ['monte', 'metal'], ['campo', 'cultivo']];
+    best.forEach(t => { put(terr, t, 'agua'); put(res, t, 'pez'); });
+    shuffle(s, ring.filter(t => !best.includes(t))).forEach((t, i) => { put(terr, t, kit[i][0]); put(res, t, kit[i][1]); });
+    const sites = caps.slice(); let got = 0;
+    for (const t of shuffle(s, mitad)) { if (got >= want) break; const x = t % N, y = Math.floor(t / N), o = m(t);
+      if (x < 1 || y < 1 || x > N - 2 || y > N - 2 || sites.some(q => tp.d(q, t) < 3 || tp.d(q, o) < 3) || tp.d(t, o) < 3 || tp.d(t, caps[0]) >= tp.d(t, caps[1])) continue;
+      sites.push(t, o); put(terr, t, 'campo'); put(res, t, ''); put(vil, t, 1); got++; }
+    if (got < want) continue;
+    for (const t of mitad) { if (vil[t] || tp.d(t, cap) <= 1) continue; const near = Math.min(...sites.map(x => tp.d(t, x))); if (near > 2) continue;
+      const k = near === 1 ? 1 : .45, r = rnd(s), e = terr[t];
+      put(res, t, e === 'campo' ? (r < .33 * k ? 'fruta' : r < .66 * k ? 'cultivo' : '') : e === 'bosque' ? (r < .5 * k ? 'animal' : '')
+        : e === 'monte' ? (r < .75 * k ? 'metal' : '') : (r < .55 * k ? 'pez' : '')); }
+    // una ruina en el centro, a disputar, y otra en cada lado
+    vil[center] = 2 + (rnd(s) < .5 ? 0 : 1); res[center] = '';
+    for (const t of shuffle(s, mitad)) if (!vil[t] && sites.every(x => tp.d(t, x) > 1) && tp.d(t, center) > 2 && terr[t] !== 'agua') { put(vil, t, 2 + (rnd(s) < .5 ? 0 : 1)); put(res, t, ''); break; }
+    const seen = new Set([cap]), q = [cap];
+    for (let h = 0; h < q.length; h++) for (const n of tp.nbr[q[h]]) if (!seen.has(n) && (terr[n] === 'campo' || terr[n] === 'bosque')) { seen.add(n); q.push(n); }
+    if (!sites.every(x => seen.has(x))) continue;
+    const wc = terr.filter(x => x === 'agua').length / T; if (wc < .1 || wc > .26) continue;
+    const deep = []; for (let t = 0; t < T; t++) if (terr[t] === 'agua' && tp.nbr[t].every(n => terr[n] === 'agua')) deep.push(t);
+    deep.forEach(t => { terr[t] = 'mar'; res[t] = ''; });
+    // se gira o refleja al azar: nadie empieza siempre en la misma esquina
+    const o = Math.floor(rnd(s) * 8), M = N - 1, tr = t => { let x = t % N, y = Math.floor(t / N); if (o & 1) x = M - x; if (o & 2) y = M - y; if (o & 4) [x, y] = [y, x]; return id(x, y); }, mv = a => { const z = []; a.forEach((v, t) => { z[tr(t)] = v; }); return z; };
+    const reg = []; for (let t = 0; t < T; t++) { const d = k => tp.d(t, caps[k]) * 100 + Math.hypot(t % N - caps[k] % N, Math.floor(t / N) - Math.floor(caps[k] / N)); reg.push(d(0) <= d(1) ? 0 : 1); }
+    return {terr: mv(terr), res: mv(res), vil: mv(vil), caps: caps.map(tr), reg: mv(reg)};
+  }
+  throw new Error('mapa');
+}
+
 /* ---------- Estado inicial ---------- cfg:{seed,N,mode:'conquista'|'gloria',limit,duo,players:[{name,tribe,bot}]} */
 G.create = function (cfg) {
-  const N = cfg.N || 17, tp = G.topo(N);
-  const v0 = cfg.v || G.VERSION, s = {v: v0, ...(v0 > 3 ? {met: [[], [], []]} : {}), N, rng: cfg.seed | 0, seed: cfg.seed | 0, mode: cfg.mode || 'conquista', limit: cfg.limit || 30, duo: cfg.duo !== false,
+  const np = cfg.players.length, N = cfg.N || (np === 2 ? 15 : 17), tp = G.topo(N);
+  const v0 = cfg.v || G.VERSION, s = {v: v0, ...(v0 > 3 ? {met: cfg.players.map(() => [])} : {}), N, rng: cfg.seed | 0, seed: cfg.seed | 0, mode: cfg.mode || 'conquista', limit: cfg.limit || 30, duo: cfg.duo !== false,
     turn: 0, cur: 0, over: null, nid: 1, cities: [], units: [], players: [], hits: [0, 0, 0], log: []};
   for (let i = 0; i < 5; i++) rnd(s);
-  const m = G.isSq(N) ? makeSquare(s) : makeMap(s); if (m.reg) { s.reg = m.reg; s.pos = m.pos; } s.terr = m.terr; s.res = m.res; s.vil = m.vil;
+  const m = np === 2 ? makeDuel(s) : G.isSq(N) ? makeSquare(s) : makeMap(s); if (m.reg) s.reg = m.reg; if (m.pos) s.pos = m.pos; s.terr = m.terr; s.res = m.res; s.vil = m.vil;
   s.imp = Array(tp.T).fill(''); s.lvl = Array(tp.T).fill(0); s.road = Array(tp.T).fill(0); s.own = Array(tp.T).fill(-1); s.cub = Array(tp.T).fill(''); // hielo, cieno o marisma
   const used = {};
   cfg.players.forEach((p, i) => { let tr = p.tribe; if (!own(TRIBES, tr) || used[tr]) if (!cfg.dup) tr = G.TRIBE_KEYS.find(k => !used[k]); used[tr] = 1;
-    s.players.push({name: p.name, tribe: tr, bot: !!p.bot, stars: TRIBES[tr].st + G.SEAT_BONUS[i] + (s.pos && s.mode === 'gloria' && s.pos[i] < 2 ? 1 : 0), tech: [TRIBES[tr].tech], ex: Array(tp.T).fill(0), alive: true, kills: 0, lost: 0, sac: 0}); });
+    s.players.push({name: p.name, tribe: tr, bot: !!p.bot, stars: TRIBES[tr].st + (np === 2 ? G.DUEL_BONUS[i] + (G.DUEL_ST[tr] || 0) : G.SEAT_BONUS[i]) + (s.pos && s.mode === 'gloria' && s.pos[i] < 2 ? 1 : 0), tech: [TRIBES[tr].tech], ex: Array(tp.T).fill(0), alive: true, kills: 0, lost: 0, sac: 0}); });
   s.players.forEach((p, i) => { const c = addCity(s, m.caps[i], i, true); spawn(s, i, TRIBES[p.tribe].ini || G.rep(s, i, 'guerrero'), c.t, c.id, true); if (p.tribe === 'selvana') s.vil.forEach((v, t) => { if (v > 1) p.ex[t] = 1; }); });
   return s;
 };
@@ -693,7 +740,7 @@ function area(s, u, t, skip, ev, k, name) { const hit = []; for (const x of G.to
   for (const [y, q] of hit) { y.hp -= q; s.hits[y.o] |= 1 << u.o; ev.push({x: 'salpica', t: y.t, dmg: q, vk: y.k, vo: y.o, die: y.hp <= 0, by: name}); if (y.hp <= 0) { kill(s, y, u.o); u.kl++; } } if (hit.length || name !== 'pisoton') ev.push({x: name, t, n: hit.length}); }
 /* Aplica una acción. Devuelve '' si vale o el motivo si no. ev recoge efectos para la animación. */
 /* encuentros: la primera vez que ves tropas, ciudades o territorio de cada rival */
-function encuentra(s, ev) { for (let p = 0; p < 3; p++) { const m = s.met[p]; if (m.length > 1 || !s.players[p].alive) continue; const ex = s.players[p].ex; for (let q = 0; q < 3; q++) { if (q === p || m.includes(q)) continue; let ve = s.units.some(u => u.o === q && G.seen(s, u, p)); if (!ve) for (let t = 0; t < s.own.length && !ve; t++) ve = ex[t] && s.own[t] >= 0 && s.cities[s.own[t]].o === q; if (ve) { const n = G.ENC[m.length]; m.push(q); s.players[p].stars += n; ev.push({x: 'conoce', p, q, n}); } } } }
+function encuentra(s, ev) { for (let p = 0; p < s.players.length; p++) { const m = s.met[p]; if (m.length > 1 || !s.players[p].alive) continue; const ex = s.players[p].ex; for (let q = 0; q < s.players.length; q++) { if (q === p || m.includes(q)) continue; let ve = s.units.some(u => u.o === q && G.seen(s, u, p)); if (!ve) for (let t = 0; t < s.own.length && !ve; t++) ve = ex[t] && s.own[t] >= 0 && s.cities[s.own[t]].o === q; if (ve) { const n = G.ENC[m.length]; m.push(q); s.players[p].stars += n; ev.push({x: 'conoce', p, q, n}); } } } }
 G.sabe = (s, p, q) => !s.met || !!s.over || p === q || s.met[p].includes(q);
 G.apply = function (s, act, ev) { ev = ev || []; const r = aplica(s, act, ev); if (!r && s.met && act[0] !== 'L') encuentra(s, ev); return r; };
 function aplica(s, act, ev) {
@@ -758,8 +805,8 @@ function aplica(s, act, ev) {
 function endTurn(s, ev) {
   const p = s.cur; for (const c of G.citiesOf(s, p)) { let g = 0; while (c.pend.length && g++ < 20) reward(s, c, 0); c.riot = 0; }
   s.hits[p] = 0;
-  let n = p, g = 0; do { n = (n + 1) % 3; if (n === 0) s.turn++; } while (!s.players[n].alive && g++ < 4);
-  if (s.mode === 'gloria' && s.turn >= s.limit) { const sc = [0, 1, 2].map(i => G.score(s, i)); s.over = {w: sc.indexOf(Math.max(...sc)), why: 'gloria', sc}; return ''; }
+  let n = p, g = 0; do { n = (n + 1) % s.players.length; if (n === 0) s.turn++; } while (!s.players[n].alive && g++ < 4);
+  if (s.mode === 'gloria' && s.turn >= s.limit) { const sc = s.players.map((x, i) => G.score(s, i)); s.over = {w: sc.indexOf(Math.max(...sc)), why: 'gloria', sc}; return ''; }
   s.cur = n; startTurn(s, n); ev.push({x: 'turno', p: n}); return ''; }
 function startTurn(s, p) { const PP = s.players[p], tn = G.topo(s.N), libre = x => !unitAt(s, x) && !isWater(s, x) && !s.vil[x] && s.terr[x] !== 'monte', nace = u => { if (EV) EV.push({x: 'nace', t: u.t, u: u.id}); };
   if (PP.tribe === 'brasa') for (const u of s.units) if (u.o === p) { if (!u.hq) u.ht = 0; u.hq = 0; }
