@@ -1,0 +1,35 @@
+{
+ "name": "Trirreino",
+ "short_name": "Trirreino",
+ "description": "Estrategia por turnos para tres",
+ "lang": "es",
+ "start_url": "/",
+ "id": "/",
+ "scope": "/",
+ "display": "fullscreen",
+ "display_override": [
+  "fullscreen",
+  "standalone"
+ ],
+ "orientation": "any",
+ "background_color": "#12304f",
+ "theme_color": "#12304f",
+ "icons": [
+  {
+   "src": "/icono-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "/icono-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "/icono-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}

@@ -1,0 +1,677 @@
+/* Trirreino: motor de reglas. Determinista: misma semilla + mismas acciones = misma partida
+   en cualquier móvil. No toca la pantalla, así que también corre en Node para las simulaciones. */
+(function (root) {
+'use strict';
+const G = {};
+G.VERSION = 4;
+/* las partidas de la 3 siguen valiendo: son iguales, pero sin encuentros */
+G.vale = v => v === 3 || v === G.VERSION;
+G.ENC = [9, 11]; // ★ por encontrar a la primera y a la segunda tribu rival
+const own = Object.hasOwn || ((o, k) => Object.prototype.hasOwnProperty.call(o, k));
+let EV = null; // efectos de la acción en curso
+
+/* ---------- Tecnologías ---------- */
+const TECH = G.TECH = {
+  escalada:    {n:'Escalada', t:1, d:'Entrar en montañas, ver el metal y +50% de defensa en montaña'},
+  pesca:       {n:'Pesca', t:1, d:'Pescar y construir puertos'},
+  caza:        {n:'Caza', t:1, d:'Cazar animales'},
+  organizacion:{n:'Organización', t:1, d:'Recoger fruta y ver los cultivos'},
+  equitacion:  {n:'Equitación', t:1, d:'Jinete'},
+  mineria:     {n:'Minería', t:2, p:'escalada', d:'Minas'},
+  meditacion:  {n:'Meditación', t:2, p:'escalada', d:'Templo de montaña'},
+  navegacion:  {n:'Vela', t:2, p:'pesca', d:'Navío explorador y entrar en mar profundo'},
+  embestida:   {n:'Embestida', t:2, p:'pesca', d:'Ariete naval'},
+  arqueria:    {n:'Arquería', t:2, p:'caza', d:'Arquero y +50% de defensa en bosque'},
+  silvicultura:{n:'Silvicultura', t:2, p:'caza', d:'Cabaña de leñador y talar bosque'},
+  agricultura: {n:'Agricultura', t:2, p:'organizacion', d:'Granjas'},
+  estrategia:  {n:'Estrategia', t:2, p:'organizacion', d:'Defensor'},
+  caminos:     {n:'Caminos', t:2, p:'equitacion', d:'Caminos: doble velocidad y ciudades conectadas'},
+  espiritu:    {n:'Espíritu libre', t:2, p:'equitacion', d:'Templo y licenciar tropas'},
+  herreria:    {n:'Herrería', t:3, p:'mineria', d:'Espadachín y forja'},
+  filosofia:   {n:'Filosofía', t:3, p:'meditacion', d:'Monje y tecnologías un 33% más baratas'},
+  bombardeo:   {n:'Navegación', t:3, p:'navegacion', d:'Bombardero naval'},
+  acuatismo:   {n:'Acuatismo', t:3, p:'embestida', d:'Templo de agua y +50% de defensa en el agua'},
+  espiritualidad:{n:'Espiritualidad', t:3, p:'arqueria', d:'Templo del bosque y plantar bosque'},
+  matematicas: {n:'Matemáticas', t:3, p:'silvicultura', d:'Catapulta y serrería'},
+  construccion:{n:'Construcción', t:3, p:'agricultura', d:'Molino y quemar bosque'},
+  diplomacia:  {n:'Diplomacia', t:3, p:'estrategia', d:'Espía y ver las capitales rivales'},
+  comercio:    {n:'Comercio', t:3, p:'caminos', d:'Mercado'},
+  caballeria:  {n:'Caballería', t:3, p:'espiritu', d:'Caballero y demoler edificios'}
+};
+G.TECHS = Object.keys(TECH);
+
+/* ---------- Unidades ----------
+   c coste, hp vida, a ataque, d defensa, m movimiento, r alcance
+   dash: atacar tras mover · esc: mover tras atacar · fort: bonus en ciudad · stiff: no contraataca
+   per: repite ataque si mata · zap/quake: daña a todos a su lado · boom: explota · stomp: pisotón al mover · fly: vuela · swim: anda por el agua · splash: daño en área · sorp: sin contraataque */
+const U = G.UNITS = {
+  guerrero:  {n:'Guerrero', c:2, hp:10, a:2, d:2, m:1, r:1, dash:1, fort:1},
+  arquero:   {n:'Arquero', c:3, hp:10, a:2, d:1, m:1, r:2, dash:1, fort:1, tech:'arqueria'},
+  defensor:  {n:'Defensor', c:3, hp:15, a:1, d:3, m:1, r:1, fort:1, tech:'estrategia'},
+  jinete:    {n:'Jinete', c:3, hp:10, a:2, d:1, m:2, r:1, dash:1, esc:1, fort:1, tech:'equitacion'},
+  espadachin:{n:'Espadachín', c:5, hp:15, a:3, d:3, m:1, r:1, dash:1, tech:'herreria'},
+  catapulta: {n:'Catapulta', c:8, hp:10, a:4, d:0, m:1, r:3, stiff:1, tech:'matematicas'},
+  caballero: {n:'Caballero', c:8, hp:10, a:3.5, d:1, m:3, r:1, dash:1, per:1, fort:1, tech:'caballeria'},
+  monje:     {n:'Monje', c:5, hp:10, a:0, d:1, m:1, r:1, stiff:1, conv:1, heal:1, tech:'filosofia'},
+  espia:     {n:'Espía', c:8, hp:5, a:2, d:0.5, m:2, r:1, dash:1, stiff:1, stat:1, hide:1, tech:'diplomacia'},
+  daga:      {n:'Daga', c:0, hp:10, a:2, d:2, m:1, r:1, dash:1, sorp:1, stat:1},
+  gigante:   {n:'Gigante', c:0, hp:40, a:5, d:4, m:1, r:1, stat:1, sup:1},
+  /* barcos: la vida es la de la tropa que llevan */
+  balsa:     {n:'Balsa', c:0, a:0, d:1, m:2, r:0, stiff:1, stat:1, boat:1},
+  velero:    {n:'Velero', c:5, a:2, d:1, m:3, r:2, dash:1, stat:1, boat:1, tech:'navegacion', vis:2},
+  ariete:    {n:'Ariete naval', c:5, a:3, d:3, m:3, r:1, dash:1, stat:1, boat:1, tech:'embestida'},
+  bombardero:{n:'Bombardero', c:15, a:3, d:2, m:2, r:3, stiff:1, stat:1, boat:1, splash:1, tech:'bombardeo'},
+  coloso:    {n:'Coloso naval', c:0, a:4, d:4, m:2, r:1, stiff:1, stat:1, boat:1},
+  /* Marea */
+  nutriero:  {n:'Nutriero', c:3, hp:10, a:2, d:1, m:2, r:1, dash:1, esc:1, fort:1, swim:1, tech:'equitacion', sp:'Nada sin embarcar'},
+  morsa:     {n:'Morsa almirante', c:0, hp:35, a:4, d:3.5, m:2, r:1, stat:1, sup:1, swim:1, dash:1, push:1, sp:'Panzazo: empuja una casilla a quien golpea. Anda por tierra y mar'},
+  /* Colmillo */
+  raptor:    {n:'Raptor', c:3, hp:10, a:2.5, d:0.8, m:2, r:1, dash:1, esc:1, fort:1, tech:'equitacion'},
+  mamut:     {n:'Mamut', c:0, hp:47, a:4.5, d:3, m:1, r:1, dash:1, stat:1, sup:1, stomp:1, sp:'Pisotón: al moverse daña a los enemigos que quedan a su lado'},
+  /* Víspera */
+  murcielago:{n:'Ballestero alado', c:3, hp:9, a:1.6, d:1, m:2, r:2, dash:1, fly:1, fort:1, tech:'arqueria', sp:'Arquero que vuela'},
+  conde:     {n:'Bestia nocturna', c:0, hp:42, a:4.5, d:3, m:2, r:1, stat:1, sup:1, fly:1, sp:'Vuela y se cura con la mitad del daño que hace'},
+  /* Áurea */
+  legionario:{n:'Legionario', c:5, hp:15, a:3, d:3, m:1, r:1, dash:1, fort:1, tech:'herreria'},
+  centurion: {n:'León de guerra', c:0, hp:44, a:4.2, d:3.5, m:1, r:1, dash:1, per:1, stat:1, sup:1, sp:'Si mata, puede volver a atacar'},
+  /* Ábaco */
+  escorpion: {n:'Escorpión', c:7, hp:10, a:3.5, d:1, m:1, r:3, stiff:1, tech:'matematicas', sp:'Catapulta de virotes, algo más barata'},
+  rodante:   {n:'Bomba rodante', c:5, hp:10, a:4, d:1, m:3, r:1, dash:1, stiff:1, stat:1, boom:1, tech:'caballeria', sp:'Explota: daña a todos los enemigos a su lado y se destruye'},
+  automata:  {n:'Autómata', c:0, hp:52, a:5.4, d:4, m:1, r:2, stat:1, sup:1, sp:'Dispara un rayo a distancia'},
+  /* Céfira */
+  grifo:     {n:'Grifo', c:8, hp:11, a:3, d:1.5, m:3, r:1, dash:1, per:1, fly:1, fort:1, tech:'caballeria'},
+  tormenta:  {n:'Ave de tormenta', c:0, hp:25, a:2.6, d:2.5, m:3, r:1, dash:1, fly:1, stat:1, sup:1, splash:1, sp:'Vuela y su rayo salta a los enemigos que hay junto al objetivo'},
+  /* Musgo */
+  canto:     {n:'Canto', c:2, hp:12, a:1.8, d:2, m:1, r:1, dash:1, fort:1},
+  monolito:  {n:'Monolito', c:0, hp:57, a:4.5, d:4, m:1, r:1, stat:1, sup:1, quake:1, sp:'Terremoto: al atacar daña a todos los enemigos a su lado'},
+  /* Ciénaga (especial) */
+  dardo:     {n:'Rana dardo', c:3, hp:9, a:1.6, d:1, m:1, r:2, dash:1, fort:1, jump:1, tox:1, tech:'arqueria', sp:'Envenena a distancia'},
+  saltarin:  {n:'Saltarín', c:3, hp:10, a:2.5, d:1, m:2, r:1, dash:1, fort:1, jump:1, tech:'equitacion', sp:'Salta por encima de tropas, bosques y charcos'},
+  mortero:   {n:'Mortero fétido', c:7, hp:10, a:2.9, d:0, m:1, r:3, stiff:1, splash:1, tox:1, tech:'matematicas', sp:'Daña y envenena también alrededor del objetivo'},
+  globo:     {n:'Sapo globo', c:6, hp:10, a:3, d:1, m:2, r:1, dash:1, stiff:1, stat:1, jump:1, boom:1, tox:1, bog:1, tech:'caballeria', sp:'Revienta: daña y envenena a su alrededor y deja cieno'},
+  hidra:     {n:'Hidra', c:0, hp:29, a:3.3, d:3, m:1, r:1, dash:1, stat:1, sup:1, grow:1, sp:'Por cada baja le sale otra cabeza: +6 de vida y +0,4 de ataque (hasta 5)'},
+  /* Escarcha (especial) */
+  helador:   {n:'Helador', c:4, hp:10, a:0.8, d:1, m:1, r:1, dash:1, fort:1, hiela:1, frio:1, sp:'Al moverse congela el terreno a su alrededor. Su golpe congela'},
+  gelido:    {n:'Arquero gélido', c:3, hp:10, a:1, d:1, m:1, r:2, dash:1, fort:1, frio:1, tech:'arqueria', sp:'Congela: el objetivo pierde su siguiente turno'},
+  trineo:    {n:'Trineo de guerra', c:5, hp:15, a:2.8, d:2, m:2, r:1, dash:1, glide:2, tech:'embestida', sp:'Sobre hielo mueve 4'},
+  bastion:   {n:'Bastión de hielo', c:12, hp:18, a:3.1, d:3, m:1, r:2, stat:1, glide:1, tech:'bombardeo', sp:'Fortaleza con esquíes que dispara carámbanos'},
+  grifoReal: {n:'Dragón nevado', c:0, hp:19, a:2.4, d:2.5, m:2, r:2, fly:1, stat:1, sup:1, splash:1, frio:1, sp:'Vuela; su aliento daña alrededor y congela al objetivo'},
+  /* Abisal (especial): en su agua, sus tropas se transforman */
+  manta:     {n:'Jinete de manta', c:3, hp:10, a:2, d:1, m:2, r:1, dash:1, esc:1, fort:1, tech:'equitacion', sp:'Muy rápida en el agua'},
+  arponero:  {n:'Arponero', c:7, hp:12, a:3.3, d:1.5, m:1, r:2, dash:1, fort:1, pull:1, tech:'caballeria', sp:'Su arpón arrastra al objetivo una casilla hacia él'},
+  calamar:   {n:'Calamar', c:3, a:2, d:1, m:3, r:2, dash:1, stat:1, boat:1, tech:'navegacion', vis:2, sp:'Dispara tinta a distancia'},
+  tiburon:   {n:'Tiburón', c:3, a:3, d:3, m:3, r:1, dash:1, stat:1, boat:1, tech:'embestida', sp:'Muerde cuerpo a cuerpo'},
+  medusa:    {n:'Medusa', c:9, a:3, d:2, m:2, r:1, dash:1, sorp:1, stat:1, boat:1, zap:1, tech:'bombardeo', sp:'Descarga: electrocuta a la vez a todos los enemigos a su lado'},
+  cangrejo:  {n:'Cangrejo titán', c:0, hp:47, a:4, d:3.5, m:2, r:1, stat:1, sup:1, flood:1, sp:'Inunda el terreno por donde pasa'},
+  /* Selvana (especial) */
+  arquera:   {n:'Arquera lunar', c:3, hp:9, a:2.2, d:1, m:1, r:2, dash:1, esc:1, fort:1, tech:'arqueria', sp:'Puede moverse después de disparar'},
+  ciervo:    {n:'Ciervo lunar', c:3, hp:14, a:3.2, d:1, m:2, r:1, dash:1, stat:0, sp:'Animal encantado: no ocupa sitio en ninguna ciudad'},
+  semilla:   {n:'Semilla ancestral', c:0, hp:24, a:0, d:3, m:1, r:1, stat:1, sup:1, ed:2, ev:'brote', sp:'Germina en 2 turnos. Protégela'},
+  brote:     {n:'Brote guardián', c:0, hp:36, a:3.3, d:3, m:1, r:1, dash:1, stat:1, sup:1, ed:5, ev:'ent', sp:'Dentro de 3 turnos será un Ancestro'},
+  ent:       {n:'Ancestro', c:0, hp:64, a:5.4, d:4, m:1, r:1, dash:1, stat:1, sup:1, raiz:1, sp:'Sus raíces atrapan: el objetivo no puede moverse en su siguiente turno'}
+};
+
+/* ---------- Tribus ---------- rep: unidad general -> unidad propia · st: estrellas iniciales */
+const TRIBES = G.TRIBES = {
+  marea:   {n:'Marea', col:'#1fa3a8', tech:'pesca', st:2, rep:{jinete:'nutriero', gigante:'morsa'}, no:['granja','molino'],
+            est:'Mercaderes del mar', eco:'Rutas mercantes', ed:'Cada ciudad con puerto da 1 ★ más por turno. En vez de granjas cría peces: viveros junto a los puertos y una lonja que los multiplica.',
+            pas:'Marineros', pd:'Toda tropa embarca desde cualquier costa, sin puerto.',
+            tn:{agricultura:['Acuicultura','Viveros junto a los puertos'], construccion:['Lonjas','Lonja y quemar bosque']}},
+  colmillo:{n:'Colmillo', col:'#d9632b', tech:'caza', st:8, rep:{jinete:'raptor', gigante:'mamut'}, no:['granja','molino'],
+            est:'Saqueadores: viven de pelear', eco:'Botín', ed:'Cada baja da la mitad de lo que costó la tropa, y cada aldea o ciudad tomada, 3 ★. No cultiva: levanta tótems que aumentan el botín.',
+            pas:'Manada', pd:'+10% de ataque si hay otra tropa tuya al lado del objetivo.',
+            tn:{agricultura:['Trofeos','Tótems de caza'], construccion:['Juegos de sangre','Arena y quemar bosque']}},
+  vispera: {n:'Víspera', col:'#8a2f5b', tech:'equitacion', st:8, rep:{arquero:'murcielago', gigante:'conde'}, no:['granja','molino'],
+            est:'Convierte tropas en ciudades', eco:'Sacrificio', ed:'Una vez por turno, cada ciudad puede sacrificar una tropa tuya que esté en su territorio: gana población según lo que costó. Las criptas dan más.',
+            pas:'Drenaje', pd:'Al atacar cuerpo a cuerpo recuperan la mitad del daño que hacen.',
+            sin:['catapulta'], tn:{matematicas:['Carpintería','Serrería'], agricultura:['Necromancia','Criptas'], construccion:['Osarios','Osario y quemar bosque']}},
+  aurea:   {n:'Áurea', col:'#d8a916', tech:'caminos', st:3, rep:{espadachin:'legionario', gigante:'centurion'}, no:['mercado'],
+            est:'Imperio de caminos', eco:'Tributo', ed:'Cada ciudad unida a la capital por caminos o puertos da 1 ★ más por turno, y 2 con el foro. Si un rival toma una ciudad de paso, las que dependían de ella dejan de pagar.',
+            pas:'Formación', pd:'+15% de defensa junto a otra tropa propia. Los caminos cuestan 2 ★.',
+            tn:{comercio:['Imperio','Foro']}},
+  abaco:   {n:'Ábaco', col:'#3f63c9', tech:'silvicultura', st:4, rep:{catapulta:'escorpion', caballero:'rodante', gigante:'automata'}, no:['granja','molino'],
+            est:'Inventores e industria', eco:'Patentes', ed:'Gana 1 ★ por turno por cada 4 tecnologías. No cultiva: junta minas, cabañas y talleres alrededor de sus engranajes.',
+            pas:'Ingenio', pd:'Cada tecnología cuesta 1 ★ menos.',
+            tn:{agricultura:['Mecánica','Engranajes'], construccion:['Laboratorio','Laboratorio y quemar bosque']}},
+  cefira:  {n:'Céfira', col:'#9a62d8', tech:'meditacion', st:9, rep:{caballero:'grifo', gigante:'tormenta'}, no:['mina','forja'],
+            est:'Fe: empieza lenta y acaba rica', eco:'Santuarios', ed:'Sus templos cuestan 11 ★ menos y dan ★ cada turno, más cuanto más antiguos. No abre minas: funda monasterios en cualquier montaña.',
+            pas:'Aire de altura', pd:'Sus tropas en montaña ven más lejos y no se frenan al subir.',
+            tn:{mineria:['Ascetismo','Monasterios'], herreria:['Herrería','Espadachín']}},
+  musgo:   {n:'Musgo', col:'#5d6b66', tech:'estrategia', st:12, rep:{guerrero:'canto', gigante:'monolito'}, no:['granja','molino'],
+            est:'Paciencia: ahorrar da dinero', eco:'Intereses', ed:'Al empezar el turno cobra 1 ★ por cada 4 ★ sin gastar, hasta 5 ★. Sus musgales no dan nada al principio y crecen solos.',
+            pas:'Raíces', pd:'Sus tropas heridas recuperan 2 de vida al empezar el turno en su territorio.',
+            tn:{agricultura:['Musgales','Musgal: crece solo'], construccion:['Cámaras','Cámara del tesoro y quemar bosque']}},
+  cienaga: {n:'Ciénaga', col:'#7fb52b', tech:'organizacion', st:7, esp:1, rep:{arquero:'dardo', jinete:'saltarin', catapulta:'mortero', caballero:'globo', gigante:'hidra'}, no:['granja','molino','serreria','cabana'],
+            est:'Crece como la mala hierba y envenena', eco:'Cieno', ed:'Pone charcas en cualquier campo, sin recursos, desde el primer turno, y luego también en el bosque. Quien muere envenenado deja setas que se comen por 1 ★. No tiene granjas grandes: arranca rápido y se estanca.',
+            pas:'Veneno', pd:'Las tropas rivales que pisan cieno se envenenan: −40% de defensa y 1 de daño por turno hasta que descansan.',
+            sin:['espadachin'], tn:{herreria:['Forja','Forja: las minas dan el doble'], organizacion:['Charcas','Charcas, recoger fruta y setas'], agricultura:['Fermentación','Caldero'], silvicultura:['Podredumbre','Charcas también en el bosque, y talar'], matematicas:['Alquimia','Mortero fétido'], construccion:['Miasma','El veneno quita 2 por turno, y quemar bosque']}},
+  escarcha:{n:'Escarcha', col:'#58b4e6', tech:'pesca', st:5, esp:1, ini:'helador', mas:['helador','trineo','bastion'], rep:{arquero:'gelido', gigante:'grifoReal'}, no:['puerto','temploA'],
+            est:'Congela el mapa y cobra por él', eco:'Glaciar', ed:'Sus heladores convierten tierra y mar en hielo. Encima construye iglús, y el glaciar da ★ según cuánto hielo haya en todo el mapa. Un rival que pisa hielo en tierra lo derrite.',
+            pas:'Deslizarse', pd:'Sus tropas mueven 1 más si empiezan en hielo. No tiene barcos: cruza el mar congelándolo.',
+            sin:['catapulta'], tn:{matematicas:['Carpintería','Serrería'], pesca:['Criomancia','Iglús y pescar en el hielo'], navegacion:['Glaciar','Glaciar y congelar mar profundo'], embestida:['Patines','Trineo de guerra'], bombardeo:['Fortalezas','Bastión de hielo'], acuatismo:['Ventisca','+50% de defensa sobre el hielo']}},
+  abisal:  {n:'Abisal', col:'#e5527f', tech:'pesca', st:7, esp:1, rep:{jinete:'manta', caballero:'arponero', velero:'calamar', ariete:'tiburon', bombardero:'medusa', gigante:'cangrejo'}, no:['granja','molino','puerto','camino','quemar'],
+            est:'Inunda la tierra y vive en ella', eco:'Arrecifes y perlas', ed:'Construye arrecifes en agua y marisma, y una perlera que da ★ por los que la rodean. Con Canales inunda campos para tener más sitio.',
+            pas:'Anfibios', pd:'Todas sus tropas nadan y en agua mueven 1 más. En agua de su territorio se transforman en calamar, tiburón o medusa.',
+            sin:['catapulta'], tn:{matematicas:['Carpintería','Serrería'], pesca:['Arrecifes','Arrecifes y pescar'], agricultura:['Perlas','Perlera'], caminos:['Canales','Inundar campos y unir ciudades por agua'], construccion:['Marea viva','Inundar cuesta 1 ★ y sirve lejos del agua'], navegacion:['Tinta','Calamar y entrar en mar profundo'], embestida:['Colmillos','Tiburón'], bombardeo:['Descarga','Medusa']}},
+  selvana: {n:'Selvana', col:'#1f8a56', tech:'caza', st:4, esp:1, rep:{arquero:'arquera', gigante:'semilla'}, no:['caza','cabana','talar','quemar','serreria'],
+            est:'Animales: ejército o dinero', eco:'Claros sagrados', ed:'No caza ni tala. Un claro da 1 ★ por turno por cada animal a su lado y atrae animales nuevos. O encanta un animal por 3 ★ y lo convierte en tropa.',
+            pas:'Senderos', pd:'Los bosques no frenan a sus tropas, y conoce dónde están las ruinas.',
+            sin:['espadachin'], tn:{herreria:['Forja','Forja: las minas dan el doble'], caza:['Vínculo','Encantar animales'], silvicultura:['Claros','Claro sagrado'], matematicas:['Matemáticas','Catapulta'], construccion:['Construcción','Molino']}}
+};
+/* nombre y descripción de una tecnología para cada tribu */
+G.tinfo = (tr, k) => { const x = (TRIBES[tr].tn || {})[k]; return {n: x ? x[0] : TECH[k].n, d: x ? x[1] : TECH[k].d}; };
+G.TRIBE_KEYS = Object.keys(TRIBES);
+G.SEAT_BONUS = [0, 1, 1];
+
+/* ---------- Edificios ---------- on: terreno */
+const B = G.BUILD = {
+  fruta:   {n:'Recoger fruta', c:2, pop:1, tech:'organizacion', res:'fruta', take:1},
+  caza:    {n:'Cazar', c:2, pop:1, tech:'caza', res:'animal', take:1},
+  pescar:  {n:'Pescar', c:2, pop:1, tech:'pesca', res:'pez', take:1},
+  granja:  {n:'Granja', c:5, pop:2, tech:'agricultura', res:'cultivo', b:1},
+  mina:    {n:'Mina', c:5, pop:2, tech:'mineria', res:'metal', b:1},
+  cabana:  {n:'Cabaña de leñador', c:3, pop:1, tech:'silvicultura', on:'bosque', b:1},
+  puerto:  {n:'Puerto', c:7, pop:1, tech:'pesca', on:'agua', b:1},
+  serreria:{n:'Serrería', c:5, tech:'matematicas', on:'campo', adj:'cabana', mul:1, b:1},
+  /* propios de cada tribu */
+  vivero:  {n:'Vivero', c:9, pop:2, tech:'agricultura', tr:'marea', on:'agua', junto:'puerto', b:1, d:'Junto a un puerto'},
+  lonja:   {n:'Lonja', c:8, tech:'construccion', tr:'marea', on:'agua', adj:'vivero', mul:1, b:1},
+  totem:   {n:'Tótem', c:4, pop:1, tech:'agricultura', tr:'colmillo', on:'campo', b:1, d:'+1 ★ por baja (máx. 3 tótems)'},
+  arena:   {n:'Arena', c:8, pop:1, tech:'construccion', tr:'colmillo', on:'campo', b:1, uno:1, d:'+1 ★ por turno cada 3 bajas (máx. 5)'},
+  cripta:  {n:'Cripta', c:5, pop:1, tech:'agricultura', tr:'vispera', on:'campo', b:1, d:'+1 de población por sacrificio (máx. 2)'},
+  osario:  {n:'Osario', c:9, pop:1, tech:'construccion', tr:'vispera', on:'campo', b:1, uno:1, d:'+1 ★ por turno cada 3 sacrificios (máx. 4)'},
+  foro:    {n:'Foro', c:10, pop:1, tech:'comercio', tr:'aurea', on:'campo', b:1, uno:1, d:'+1 ★ por turno por cada ciudad unida'},
+  engranaje:{n:'Engranajes', c:4, tech:'agricultura', tr:'abaco', on:'campo', adj:['cabana','mina','serreria','forja'], mul:1, max:3, b:1, d:'+1 por mina, cabaña, serrería o forja al lado'},
+  laboratorio:{n:'Laboratorio', c:8, pop:1, tech:'construccion', tr:'abaco', on:'campo', b:1, uno:1, d:'Cada tecnología devuelve 3 ★'},
+  monasterio:{n:'Monasterio', c:3, pop:2, tech:'mineria', tr:'cefira', on:'monte', b:1, d:'En cualquier montaña'},
+  musgal:  {n:'Musgal', c:3, tech:'agricultura', tr:'musgo', on:'campo', b:1, crece:1, d:'+1 de población cada 3 turnos, hasta 3'},
+  camara:  {n:'Cámara del tesoro', c:6, pop:1, tech:'construccion', tr:'musgo', on:'campo', b:1, uno:1, d:'Sube el tope de intereses de 5 a 8 ★'},
+  charca:  {n:'Charca', c:2, pop:1, tech:'organizacion', tr:'cienaga', on:'campo', b:1, d:'Llena la casilla de cieno'},
+  seta:    {n:'Recoger setas', c:1, pop:1, tech:'organizacion', tr:'cienaga', res:'seta', take:1},
+  caldero: {n:'Caldero', c:4, tech:'agricultura', tr:'cienaga', on:'campo', adj:'charca', mul:1, b:1},
+  iglu:    {n:'Iglú', c:3, pop:1, tech:'pesca', tr:'escarcha', cub:'hielo', b:1, d:'Sobre hielo'},
+  glaciar: {n:'Glaciar', c:7, pop:1, tech:'navegacion', tr:'escarcha', cub:'hielo', b:1, uno:1, d:'+1 ★ por turno cada 8 casillas de hielo (máx. 6)'},
+  arrecife:{n:'Arrecife', c:3, pop:1, tech:'pesca', tr:'abisal', moja:1, b:1, d:'En agua o marisma'},
+  perlera: {n:'Perlera', c:4, pop:1, tech:'agricultura', tr:'abisal', moja:1, b:1, perla:1, d:'+1 ★ por turno con 1 arrecife al lado, +2 con 3, +3 con 5'},
+  inundar: {n:'Inundar', c:2, tech:'caminos', tr:'abisal', cubre:'marisma', d:'Convierte el campo en marisma'},
+  claro:   {n:'Claro sagrado', c:8, pop:2, tech:'silvicultura', tr:'selvana', on:'campo', b:1, d:'+1 ★ por animal al lado (máx. 3). Atrae uno cada 4 turnos'},
+  encantar:{n:'Encantar', c:3, tech:'caza', tr:'selvana', res:'animal', un:'ciervo', d:'El animal pasa a ser tropa tuya'},
+  molino:  {n:'Molino', c:5, tech:'construccion', on:'campo', adj:'granja', mul:1, b:1},
+  forja:   {n:'Forja', c:5, tech:'herreria', on:'campo', adj:'mina', mul:2, b:1},
+  mercado: {n:'Mercado', c:5, tech:'comercio', on:'campo', b:1, mk:1},
+  templo:  {n:'Templo', c:20, pop:1, tech:'espiritu', on:'campo', b:1, tem:1},
+  temploM: {n:'Templo de montaña', c:20, pop:1, tech:'meditacion', on:'monte', b:1, tem:1},
+  temploB: {n:'Templo del bosque', c:15, pop:1, tech:'espiritualidad', on:'bosque', b:1, tem:1},
+  temploA: {n:'Templo de agua', c:20, pop:1, tech:'acuatismo', on:'agua', b:1, tem:1},
+  camino:  {n:'Camino', c:3, tech:'caminos', road:1},
+  talar:   {n:'Talar bosque', c:-1, tech:'silvicultura', on:'bosque', to:'campo'},
+  quemar:  {n:'Quemar bosque', c:5, tech:'construccion', on:'bosque', to:'campo', gives:'cultivo'},
+  plantar: {n:'Plantar bosque', c:5, tech:'espiritualidad', on:'campo', to:'bosque'},
+  demoler: {n:'Demoler', c:0, tech:'caballeria', dem:1}
+};
+const UNIQ = ['serreria', 'molino', 'forja', 'mercado', 'lonja', 'caldero', 'perlera'], ADJ = Object.keys(B).filter(k => B[k].adj);
+const cuenta = (b, x) => Array.isArray(b.adj) ? b.adj.includes(x) : b.adj === x;
+
+/* ---------- Geometría: tres rombos de N×N unidos en un vértice ---------- */
+const topoCache = {};
+const AX = [[Math.cos(Math.PI / 6), Math.sin(Math.PI / 6)], [-Math.cos(Math.PI / 6), Math.sin(Math.PI / 6)], [0, -1]];
+G.AX = AX;
+/* N de 15 o más: tablero cuadrado en diamante. N menor: los tres rombos de las primeras partidas. */
+G.isSq = N => N >= 15;
+G.topo = function (N) {
+  if (topoCache[N]) return topoCache[N];
+  if (G.isSq(N)) return topoCache[N] = squareTopo(N);
+  const T = 3 * N * N, verts = {}, nb = [];
+  const key = (f, i, j) => { const a = AX[f], b = AX[(f + 1) % 3];
+    return Math.round((a[0] * i + b[0] * j) * 1000) + ',' + Math.round((a[1] * i + b[1] * j) * 1000); };
+  const norm = k => k.replace(/-0(?=,|$)/g, '0');
+  for (let t = 0; t < T; t++) {
+    const f = Math.floor(t / (N * N)), i = Math.floor(t / N) % N, j = t % N;
+    for (const [x, y] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const k = norm(key(f, i + x, j + y)); (verts[k] = verts[k] || []).push(t); }
+  }
+  for (let t = 0; t < T; t++) nb.push(new Set());
+  for (const k in verts) for (const a of verts[k]) for (const b of verts[k]) if (a !== b) nb[a].add(b);
+  const nbr = nb.map(s => [...s].sort((a, b) => a - b));
+  const dist = new Uint8Array(T * T).fill(255);
+  for (let s = 0; s < T; s++) {
+    const q = [s]; dist[s * T + s] = 0;
+    for (let h = 0; h < q.length; h++) { const c = q[h], dd = dist[s * T + c] + 1;
+      for (const n of nbr[c]) if (dist[s * T + n] === 255) { dist[s * T + n] = dd; q.push(n); } }
+  }
+  const rings = [];
+  for (let t = 0; t < T; t++) { const r = [[], [], [], [], []];
+    for (let u = 0; u < T; u++) { const d = dist[t * T + u]; if (d < 5) r[d].push(u); } rings.push(r); }
+  return topoCache[N] = {N, T, nbr, rings, d: (a, b) => dist[a * T + b], rot: (t, k) => (t + k * N * N) % T};
+};
+function squareTopo(N) {
+  const T = N * N, nbr = [], rings = [], dd = (a, b) => Math.max(Math.abs(Math.floor(a / N) - Math.floor(b / N)), Math.abs(a % N - b % N));
+  for (let t = 0; t < T; t++) { const r = [[], [], [], [], []], y = Math.floor(t / N), x = t % N; for (let b = Math.max(0, y - 4); b <= Math.min(N - 1, y + 4); b++) for (let a = Math.max(0, x - 4); a <= Math.min(N - 1, x + 4); a++) r[Math.max(Math.abs(a - x), Math.abs(b - y))].push(b * N + a); rings.push(r); nbr.push(r[1]); }
+  return {N, T, nbr, rings, d: dd}; }
+const within = (tp, t, r) => { let o = []; for (let k = 0; k <= r; k++) o = o.concat(tp.rings[t][k]); return o; };
+G.within = within;
+
+/* ---------- Azar reproducible ---------- */
+function rnd(s) { s.rng = (s.rng + 0x6D2B79F5) | 0; let t = s.rng; t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
+G.rnd = rnd;
+const pick = (s, a) => a[Math.floor(rnd(s) * a.length)];
+function shuffle(s, a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd(s) * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+/* ---------- Mapa ---------- se crea un rombo y se copia a los otros dos */
+function makeMap(s) {
+  const N = s.N, tp = G.topo(N), F = N * N, c = (N - 1) / 2, cap = c * N + c;
+  for (let tries = 0; tries < 400; tries++) {
+    const terr = Array(tp.T).fill('campo'), res = Array(tp.T).fill(''), vil = Array(tp.T).fill(0);
+    const put = (arr, t, v) => { for (let k = 0; k < 3; k++) arr[tp.rot(t, k)] = v; };
+    // lagos
+    const water = new Set(), nLakes = N > 9 ? 3 : 2;
+    for (let l = 0; l < nLakes; l++) {
+      let cur = l === 0 ? pick(s, tp.rings[cap][2].filter(t => t < F)) : Math.floor(rnd(s) * F);
+      const size = 5 + Math.floor(rnd(s) * 5); let g = 0;
+      const blob = [cur];
+      while (blob.length < size && g++ < 60) { const n = pick(s, tp.nbr[pick(s, blob)]) % F; if (tp.d(n, cap) > 1 && !blob.includes(n)) blob.push(n); }
+      blob.forEach(t => { if (tp.d(t, cap) > 1) water.add(t); });
+    }
+    for (let t = 0; t < F; t++) { const r = rnd(s); put(terr, t, water.has(t) ? 'agua' : r < .47 ? 'campo' : r < .85 ? 'bosque' : 'monte'); }
+    // anillo de la capital idéntico para todos: 2 frutas, 2 animales, 2 peces, 1 metal, 1 cultivo
+    const ring = tp.rings[cap][1];
+    let bestP = null, bw = -1;
+    for (const a of shuffle(s, ring)) for (const b of tp.nbr[a]) if (ring.includes(b)) {
+      const w = [...new Set([...tp.nbr[a], ...tp.nbr[b]])].filter(x => tp.d(x, cap) === 2 && terr[x] === 'agua').length;
+      if (w > bw) { bw = w; bestP = [a, b]; } }
+    put(terr, cap, 'campo');
+    const rest = shuffle(s, ring.filter(t => !bestP.includes(t)));
+    const kit = [['campo', 'fruta'], ['campo', 'fruta'], ['bosque', 'animal'], ['bosque', 'animal'], ['monte', 'metal'], ['campo', 'cultivo']];
+    bestP.forEach(t => { put(terr, t, 'agua'); put(res, t, 'pez'); });
+    rest.forEach((t, i) => { put(terr, t, kit[i][0]); put(res, t, kit[i][1]); });
+    // aldeas: separadas 3 casillas entre sí y de las capitales
+    const caps = [0, 1, 2].map(k => tp.rot(cap, k)), sites = caps.slice(), want = N > 9 ? 7 : 5; let got = 0;
+    const cand = shuffle(s, [...Array(F).keys()].filter(t => { const i = Math.floor(t / N), j = t % N; return i < N - 1 && j < N - 1; }));
+    for (const t of cand) { if (got >= want) break;
+      const orb = [0, 1, 2].map(k => tp.rot(t, k));
+      if (sites.some(x => orb.some(o => tp.d(o, x) < 3)) || tp.d(orb[0], orb[1]) < 3) continue;
+      sites.push(...orb); put(terr, t, 'campo'); put(res, t, ''); put(vil, t, 1); got++; }
+    if (got < want - 1) continue;
+    // recursos cerca de ciudades
+    for (let t = 0; t < F; t++) { if (vil[t] || tp.d(t, cap) <= 1) continue;
+      const near = Math.min(...sites.map(x => tp.d(t, x))); if (near > 2) continue;
+      const k = near === 1 ? 1 : .45, r = rnd(s), e = terr[t];
+      put(res, t, e === 'campo' ? (r < .33 * k ? 'fruta' : r < .66 * k ? 'cultivo' : '') : e === 'bosque' ? (r < .5 * k ? 'animal' : '')
+        : e === 'monte' ? (r < .75 * k ? 'metal' : '') : (r < .55 * k ? 'pez' : '')); }
+    // mar profundo: agua sin tierra al lado
+    const deep = []; for (let t = 0; t < tp.T; t++) if (terr[t] === 'agua' && tp.nbr[t].every(n => terr[n] === 'agua')) deep.push(t);
+    deep.forEach(t => { terr[t] = 'mar'; res[t] = ''; });
+    // ruinas
+    const free = shuffle(s, [...Array(F).keys()].filter(t => [0, 1, 2].every(k => sites.every(x => tp.d(tp.rot(t, k), x) > 1)) && tp.d(t, tp.rot(t, 1)) > 2));
+    let ru = 0; for (const t of free) { if (ru >= (N > 9 ? 2 : 1)) break; if (vil[t]) continue; put(vil, t, 2 + (rnd(s) < .5 ? 0 : 1)); put(res, t, ''); ru++; }
+    // todos deben poder llegar a pie entre sí
+    const seen = new Set([cap]), q = [cap];
+    for (let h = 0; h < q.length; h++) for (const n of tp.nbr[q[h]]) if (!seen.has(n) && (terr[n] === 'campo' || terr[n] === 'bosque')) { seen.add(n); q.push(n); }
+    if (!sites.every(x => seen.has(x))) continue;
+    const wc = terr.filter(x => x === 'agua' || x === 'mar').length / tp.T; if (wc < .1 || wc > .26) continue;
+    return {terr, res, vil, caps};
+  }
+  throw new Error('mapa');
+}
+
+/* Tablero en diamante: tres comarcas de P×P con el mismo terreno. Dos arriba (una espejo de la otra) y una
+   centrada debajo, a la misma distancia. La mitad exterior de la frontera de arriba es mar, para que cada
+   jugador tenga el mismo tramo de frontera con los otros dos. */
+G.SIZES = {17: 7, 21: 9};
+function makeSquare(s) {
+  const N = s.N, P = G.SIZES[N], h = (P - 1) / 2, st = P + 1, tp = G.topo(N), id = (x, y) => y * N + x, c0 = [[1 + h, 1 + h], [1 + h + st, 1 + h], [1 + h + st / 2, 1 + h + st]], caps = c0.map(c => id(...c)), mid = 1 + h + st / 2;
+  const DI = [(a, b) => [a, b], (a, b) => [-a, b], (a, b) => [a, -b], (a, b) => [-a, -b], (a, b) => [b, a], (a, b) => [-b, a], (a, b) => [b, -a], (a, b) => [-b, -a]], K = (a, b) => (b + h) * P + a + h;
+  for (let tries = 0; tries < 3000; tries++) {
+    const e = Array(P * P), rs = Array(P * P).fill(''), cells = []; for (let b = -h; b <= h; b++) for (let a = -h; a <= h; a++) cells.push([a, b]);
+    const cd = (p, q) => Math.max(Math.abs(p[0] - q[0]), Math.abs(p[1] - q[1])), O = [0, 0], ring = shuffle(s, cells.filter(c => cd(c, O) === 1));
+    for (const c of cells) { const r = rnd(s); e[K(...c)] = r < .48 ? 'campo' : r < .85 ? 'bosque' : 'monte'; }
+    // lago junto a la capital
+    const l1 = ring[0], l2 = ring.find(c => c !== l1 && Math.abs(c[0] - l1[0]) + Math.abs(c[1] - l1[1]) === 1); const lake = [l1, l2]; let g = 0;
+    while (lake.length < (P > 7 ? 9 : 6) && g++ < 60) { const b = pick(s, lake), n = [b[0] + Math.floor(rnd(s) * 3) - 1, b[1] + Math.floor(rnd(s) * 3) - 1]; if (cd(n, O) >= 2 && cd(n, O) <= h && !lake.some(q => !cd(q, n))) lake.push(n); }
+    lake.forEach(c => { e[K(...c)] = 'agua'; }); [l1, l2].forEach(c => { rs[K(...c)] = 'pez'; });
+    const kit = [['campo', 'fruta'], ['campo', 'fruta'], ['bosque', 'animal'], ['bosque', 'animal'], ['monte', 'metal'], ['campo', 'cultivo']]; ring.filter(c => c !== l1 && c !== l2).forEach((c, i) => { e[K(...c)] = kit[i][0]; rs[K(...c)] = kit[i][1]; }); e[K(0, 0)] = 'campo';
+    const F = [DI[0], DI[1], DI[Math.floor(rnd(s) * 8)]], at = (p, c) => { const q = F[p](...c); return id(c0[p][0] + q[0], c0[p][1] + q[1]); };
+    // aldeas
+    const sites = caps.slice(), mine = [], want = P > 7 ? 6 : 4; for (const c of shuffle(s, cells.filter(c => cd(c, O) >= 3))) { if (mine.length >= want) break; const o = [0, 1, 2].map(p => at(p, c)); if (sites.some(x => o.some(q => tp.d(q, x) < 3)) || tp.d(o[0], o[1]) < 3 || tp.d(o[0], o[2]) < 3 || tp.d(o[1], o[2]) < 3) continue; mine.push(c); sites.push(...o); }
+    if (mine.length < want) continue;
+    const expo = p => mine.reduce((n, c) => { const t = at(p, c); return n + Math.min(...caps.filter((_, q) => q !== p).map(x => tp.d(t, x))) - tp.d(t, caps[p]); }, 0), E = [expo(0), expo(1), expo(2)]; if (Math.max(...E) - Math.min(...E) > (tries < 1500 ? 0 : 2)) continue;
+    for (const c of cells) { if (cd(c, O) <= 1) continue; const near = Math.min(cd(c, O), ...mine.map(m => cd(m, c))), k = near === 1 ? 1 : near === 2 ? .45 : 0, r = rnd(s), x = e[K(...c)]; if (!near) { e[K(...c)] = 'campo'; continue; }
+      rs[K(...c)] = x === 'campo' ? (r < .33 * k ? 'fruta' : r < .66 * k ? 'cultivo' : '') : x === 'bosque' ? (r < .5 * k ? 'animal' : '') : x === 'monte' ? (r < .75 * k ? 'metal' : '') : (r < .55 * k ? 'pez' : ''); }
+    const terr = Array(tp.T).fill('agua'), res = Array(tp.T).fill(''), vil = Array(tp.T).fill(0); for (let p = 0; p < 3; p++) { for (const c of cells) { terr[at(p, c)] = e[K(...c)]; res[at(p, c)] = rs[K(...c)]; } mine.forEach(c => { vil[at(p, c)] = 1; }); }
+    // franjas entre comarcas, en espejo
+    const mir = t => id(2 * mid - t % N, Math.floor(t / N)), both = (t, x, z) => { terr[t] = terr[mir(t)] = x; if (z !== undefined) res[t] = res[mir(t)] = z; };
+    const LA = s.mode === 'conquista' ? 6 : 5, LC = 3; for (let y = P - LA; y <= P; y++) terr[id(mid, y)] = rnd(s) < .6 ? 'campo' : 'bosque'; for (let x = mid - LC; x <= mid; x++) both(id(x, st), rnd(s) < .6 ? 'campo' : 'bosque');
+    vil[id(mid, st)] = 2 + (rnd(s) < .5 ? 0 : 1); terr[id(mid, st)] = 'campo';
+    // islotes decorativos en el mar de abajo
+    const iy = st + h + 1, ix = Math.max(1, Math.floor((mid - h - 1) / 2)); [[0, 0, 'bosque'], [1, 0, 'monte'], [0, 1, 'campo'], [1, 1, rnd(s) < .5 ? 'bosque' : 'agua']].forEach(q => both(id(ix + q[0], iy + q[1]), q[2]));
+    for (let t = 0; t < tp.T; t++) if (terr[t] === 'agua' && t % N <= mid && !res[t] && sites.some(x => tp.d(x, t) === 1) && rnd(s) < .25) res[t] = res[mir(t)] = 'pez';
+    const walk = a => { const m = {[a]: 0}, q = [a]; for (let i = 0; i < q.length; i++) for (const n of tp.nbr[q[i]]) if (m[n] === undefined && (terr[n] === 'campo' || terr[n] === 'bosque')) { m[n] = m[q[i]] + 1; q.push(n); } return m; };
+    const wA = walk(caps[0]), wB = walk(caps[1]); if (!sites.every(x => wA[x] !== undefined)) continue; const D = [wA[caps[1]], wA[caps[2]], wB[caps[2]]]; if (Math.max(...D) - Math.min(...D) > 1) continue;
+    const wC = walk(caps[2]), W = [wA, wB, wC].map((w, p) => mine.reduce((n, c) => n + w[at(p, c)], 0)); if (Math.max(...W) - Math.min(...W) > 1) continue;
+    const deep = []; for (let t = 0; t < tp.T; t++) if (terr[t] === 'agua' && tp.nbr[t].every(n => terr[n] === 'agua')) deep.push(t); deep.forEach(t => { terr[t] = 'mar'; res[t] = ''; });
+    const pos = shuffle(s, [0, 1, 2]), reg = []; for (let t = 0; t < tp.T; t++) { let bd = 1e9, bp = 0; for (let k = 0; k < 3; k++) { const dx = t % N - c0[k][0], dy = Math.floor(t / N) - c0[k][1], d = Math.max(Math.abs(dx), Math.abs(dy)) * 100 + Math.hypot(dx, dy); if (d < bd) { bd = d; bp = k; } } reg.push(pos.indexOf(bp)); }
+    // todo el tablero se gira o refleja al azar: ninguna comarca sale siempre en el mismo lado
+    const o = Math.floor(rnd(s) * 8), M = N - 1, tr = t => { let x = t % N, y = Math.floor(t / N); if (o & 1) x = M - x; if (o & 2) y = M - y; if (o & 4) [x, y] = [y, x]; return id(x, y); }, mv = a => { const z = []; a.forEach((v, t) => { z[tr(t)] = v; }); return z; };
+    return {terr: mv(terr), res: mv(res), vil: mv(vil), caps: [0, 1, 2].map(i => tr(caps[pos[i]])), reg: mv(reg), pos};
+  }
+  throw new Error('mapa');
+}
+
+/* ---------- Estado inicial ---------- cfg:{seed,N,mode:'conquista'|'gloria',limit,duo,players:[{name,tribe,bot}]} */
+G.create = function (cfg) {
+  const N = cfg.N || 17, tp = G.topo(N);
+  const v0 = cfg.v || G.VERSION, s = {v: v0, ...(v0 > 3 ? {met: [[], [], []]} : {}), N, rng: cfg.seed | 0, seed: cfg.seed | 0, mode: cfg.mode || 'conquista', limit: cfg.limit || 30, duo: cfg.duo !== false,
+    turn: 0, cur: 0, over: null, nid: 1, cities: [], units: [], players: [], hits: [0, 0, 0], log: []};
+  for (let i = 0; i < 5; i++) rnd(s);
+  const m = G.isSq(N) ? makeSquare(s) : makeMap(s); if (m.reg) { s.reg = m.reg; s.pos = m.pos; } s.terr = m.terr; s.res = m.res; s.vil = m.vil;
+  s.imp = Array(tp.T).fill(''); s.lvl = Array(tp.T).fill(0); s.road = Array(tp.T).fill(0); s.own = Array(tp.T).fill(-1); s.cub = Array(tp.T).fill(''); // hielo, cieno o marisma
+  const used = {};
+  cfg.players.forEach((p, i) => { let tr = p.tribe; if (!own(TRIBES, tr) || used[tr]) if (!cfg.dup) tr = G.TRIBE_KEYS.find(k => !used[k]); used[tr] = 1;
+    s.players.push({name: p.name, tribe: tr, bot: !!p.bot, stars: TRIBES[tr].st + G.SEAT_BONUS[i] + (s.pos && s.mode === 'gloria' && s.pos[i] < 2 ? 1 : 0), tech: [TRIBES[tr].tech], ex: Array(tp.T).fill(0), alive: true, kills: 0, lost: 0, sac: 0}); });
+  s.players.forEach((p, i) => { const c = addCity(s, m.caps[i], i, true); spawn(s, i, TRIBES[p.tribe].ini || G.rep(s, i, 'guerrero'), c.t, c.id, true); if (p.tribe === 'selvana') s.vil.forEach((v, t) => { if (v > 1) p.ex[t] = 1; }); });
+  return s;
+};
+G.clone = s => JSON.parse(JSON.stringify(s));
+G.rep = (s, p, u) => TRIBES[s.players[p].tribe].rep[u] || u;
+const NAMES = ['Aldor', 'Brisa', 'Cumbre', 'Duna', 'Estero', 'Fragua', 'Gruta', 'Hondón', 'Islote', 'Jaral', 'Lumbre', 'Mirador', 'Nido', 'Orilla', 'Peñasco', 'Quiebro', 'Risco', 'Sauce', 'Tejar', 'Umbría', 'Vado', 'Yermo', 'Zarza', 'Atalaya', 'Bruma', 'Cobre', 'Dehesa', 'Encina', 'Fuente', 'Galerna', 'Helecho', 'Invernal'];
+function addCity(s, t, p, cap) {
+  const c = {id: s.cities.length, t, o: p, l: 1, pop: 0, cap: cap ? p : -1, wall: 0, ws: 0, park: 0, big: 0, pend: [], con: 0, riot: 0, n: NAMES[(s.cities.length * 7 + (s.seed & 31)) % NAMES.length]};
+  s.cities.push(c); s.vil[t] = 0; s.res[t] = ''; claim(s, c, 1); see(s, p, t, 2); return c;
+}
+function claim(s, c, r) { for (const t of within(G.topo(s.N), c.t, r)) if (s.own[t] < 0) s.own[t] = c.id; }
+function see(s, p, t, r) { const ex = s.players[p].ex; for (const x of within(G.topo(s.N), t, r)) ex[x] = 1; }
+function spawn(s, p, k, t, home, ready) {
+  const u = {id: s.nid++, o: p, k, t, hp: U[k].hp, mx: U[k].hp, mv: ready ? 0 : 1, at: ready ? 0 : 1, kl: 0, vet: 0, home}; s.units.push(u);
+  see(s, p, t, s.terr[t] === 'monte' ? 2 : 1); return u;
+}
+
+/* ---------- Consultas ---------- */
+const unitAt = G.unitAt = (s, t) => s.units.find(u => u.t === t);
+const unit = G.unit = (s, id) => s.units.find(u => u.id === id);
+const cityAt = G.cityAt = (s, t) => s.cities.find(c => c.t === t);
+const has = G.has = (s, p, k) => s.players[p].tech.includes(k);
+const ownerOf = G.ownerOf = (s, t) => s.own[t] < 0 ? -1 : s.cities[s.own[t]].o;
+const agua0 = (s, t) => s.terr[t] === 'agua' || s.terr[t] === 'mar';
+const isWater = G.isWater = (s, t) => agua0(s, t) && s.cub[t] !== 'hielo';
+/* terreno que pisa una tropa: el agua helada se anda como un campo */
+const suelo = G.suelo = (s, t) => s.cub[t] === 'hielo' && agua0(s, t) ? 'campo' : s.terr[t];
+const es = (s, p, k) => p >= 0 && s.players[p].tribe === k;
+const moja = G.moja = (s, t, p) => isWater(s, t) || (s.cub[t] === 'marisma' && es(s, p, 'abisal'));
+const nada = G.nada = (s, u) => U[u.k].swim || (es(s, u.o, 'abisal') && !U[u.k].boat && !U[u.k].fly);
+G.movOf = (s, u) => { const d = U[u.k]; return d.m + (es(s, u.o, 'escarcha') && s.cub[u.t] === 'hielo' ? d.glide || 1 : 0) + (es(s, u.o, 'abisal') && !d.boat && moja(s, u.t, u.o) ? 1 : 0); };
+G.atkOf = u => U[u.k].a + .4 * (u.gr || 0);
+G.hielos = s => s.cub.reduce((n, x) => n + (x === 'hielo'), 0);
+const tiene = (s, p, k) => { for (let t = 0; t < s.imp.length; t++) if (s.imp[t] === k && ownerOf(s, t) === p) return true; return false; };
+const cuantos = (s, p, k) => { let n = 0; for (let t = 0; t < s.imp.length; t++) if (s.imp[t] === k && ownerOf(s, t) === p) n++; return n; };
+G.cuantos = cuantos;
+G.isPas = (s, p, k) => s.players[p].tribe === k;
+G.citiesOf = (s, p) => s.cities.filter(c => c.o === p);
+G.capacity = c => c.l + 1;
+G.support = (s, c) => s.units.filter(u => u.home === c.id && u.o === c.o).length;
+G.seen = function (s, u, p) { if (u.o === p) return true; if (!s.players[p].ex[u.t]) return false; if (!U[u.k].hide) return true;
+  const tp = G.topo(s.N); return s.units.some(x => x.o === p && tp.d(x.t, u.t) <= 1); };
+G.techCost = function (s, p, k) { let c = TECH[k].t * Math.max(1, G.citiesOf(s, p).length) + 4;
+  if (has(s, p, 'filosofia')) c = Math.ceil(c * 2 / 3); if (G.isPas(s, p, 'abaco')) c -= 1; return Math.max(1, c); };
+G.canTech = (s, p, k) => !has(s, p, k) && (!TECH[k].p || has(s, p, TECH[k].p));
+G.cityParts = function (s, c) {
+  const e = unitAt(s, c.t); if ((e && e.o !== c.o) || c.riot) return {};
+  const p = c.o, tr = s.players[p].tribe, o = {ciudad: c.l + c.ws + c.park + (c.cap === p ? 1 : 0)}, add = (k, n) => { if (n) o[k] = (o[k] || 0) + n; };
+  for (const t of within(G.topo(s.N), c.t, 2)) if (s.own[t] === c.id && s.imp[t]) { const k = s.imp[t]; if (k === 'mercado') add('mercado', marketLvl(s, t)); else if (B[k].tem && tr === 'cefira') add('templos', 1 + Math.floor(s.lvl[t] / 2)); else if (k === 'puerto' && tr === 'marea' && (o.puertos || 0) < 1) add('puertos', 1);
+    else if (k === 'perlera') add('perlas', perlas(s, p, t)); else if (k === 'claro') add('claros', animales(s, t)); }
+  if (tr === 'aurea' && c.con) add('tributo', tiene(s, p, 'foro') ? 2 : 1);
+  return o; };
+function perlas(s, p, t) { return Math.floor((adjCount(s, p, t, 'arrecife') + 1) / 2); }
+function animales(s, t) { return Math.min(3, G.topo(s.N).nbr[t].filter(x => s.res[x] === 'animal').length); }
+G.perlas = perlas; G.animales = animales;
+G.cityIncome = (s, c) => Object.values(G.cityParts(s, c)).reduce((a, x) => a + x, 0);
+/* ingresos que no dependen de una ciudad concreta */
+G.extras = function (s, p) { const P = s.players[p], o = {}, add = (k, n) => { if (n > 0) o[k] = n; };
+  if (P.tribe === 'abaco') add('patentes', Math.floor(P.tech.length / 4));
+  if (P.tribe === 'musgo') add('intereses', Math.min(tiene(s, p, 'camara') ? 8 : 5, Math.floor(P.stars / 4)));
+  if (P.tribe === 'colmillo' && tiene(s, p, 'arena')) add('arena', Math.min(5, Math.floor(P.kills / 3)));
+  if (P.tribe === 'vispera' && tiene(s, p, 'osario')) add('osario', Math.min(4, Math.floor(P.sac / 3)));
+  if (P.tribe === 'escarcha' && tiene(s, p, 'glaciar')) add('glaciar', Math.min(6, Math.floor(G.hielos(s) / 8)));
+  return o; };
+G.income = (s, p) => { const x = G.extras(s, p); let n = G.citiesOf(s, p).reduce((a, c) => a + G.cityIncome(s, c), 0); for (const k in x) n += x[k]; return n; };
+G.sources = (s, p) => { const o = {...G.extras(s, p)}; for (const c of G.citiesOf(s, p)) { const q = G.cityParts(s, c); for (const k in q) o[k] = (o[k] || 0) + q[k]; } return o; };
+function marketLvl(s, t) { const p = ownerOf(s, t); let n = 0; for (const x of G.topo(s.N).nbr[t]) if (['serreria', 'molino', 'forja'].includes(s.imp[x]) && ownerOf(s, x) === p) n += s.lvl[x]; return Math.min(8, n); }
+G.marketLvl = marketLvl;
+G.buildCost = function (s, p, k) { let c = B[k].c; if (k === 'camino' && G.isPas(s, p, 'aurea')) c = 2; if (B[k].tem && G.isPas(s, p, 'cefira')) c -= 11; if (k === 'inundar' && has(s, p, 'construccion')) c = 1; return c; };
+function adjCount(s, p, t, k) { return G.topo(s.N).nbr[t].filter(x => s.imp[x] && (Array.isArray(k) ? k.includes(s.imp[x]) : s.imp[x] === k) && ownerOf(s, x) === p).length; }
+const nivAdj = (s, p, t, b) => Math.min(b.max || 99, adjCount(s, p, t, b.adj) * b.mul);
+G.templosMax = (s, p) => G.isPas(s, p, 'cefira') ? 4 : 1;
+/* lo que da un edificio al ponerlo: población ahora y ★ por turno */
+G.gain = function (s, p, t, k) { const b = B[k], P = s.players[p], tr = P.tribe; let pop = b.pop || 0, inc = 0; if (b.adj) pop = nivAdj(s, p, t, b);
+  if (b.mk) inc = marketLvl(s, t); if (k === 'puerto' && tr === 'marea' && !G.cityParts(s, s.cities[s.own[t]]).puertos) inc = 1; if (b.tem && tr === 'cefira') inc = 1; if (k === 'perlera') inc = perlas(s, p, t); if (k === 'claro') inc = animales(s, t);
+  if (k === 'foro') inc = G.citiesOf(s, p).filter(c => c.con).length; if (k === 'arena') inc = Math.min(5, Math.floor(P.kills / 3)); if (k === 'osario') inc = Math.min(4, Math.floor(P.sac / 3)); if (k === 'glaciar') inc = Math.min(6, Math.floor(G.hielos(s) / 8)); return {pop, inc}; };
+G.adjCount = adjCount;
+/* por qué no se puede construir ('' = se puede; null = no pinta nada aquí) */
+G.buildCheck = function (s, p, t, k) {
+  const b = B[k], c = s.own[t] < 0 ? null : s.cities[s.own[t]], e = s.terr[t], T = TRIBES[s.players[p].tribe];
+  if (cityAt(s, t) || s.vil[t]) return null; if ((b.tr && b.tr !== s.players[p].tribe) || (T.no && T.no.includes(k))) return null;
+  if (k === 'camino') { if (isWater(s, t) || s.road[t]) return null; if (e === 'monte' && !has(s, p, 'escalada')) return null; if (c && c.o !== p) return null; if (!s.players[p].ex[t]) return null;
+    if (!c && !G.topo(s.N).nbr[t].some(x => s.road[x] || ownerOf(s, x) === p)) return null; }
+  else { if (!c || c.o !== p) return null;
+    if (b.dem) { if (!s.imp[t]) return null; }
+    else { if (s.imp[t]) return null; if (b.res && s.res[t] !== b.res) return null; if (b.on && e !== b.on && !(k === 'charca' && e === 'bosque' && has(s, p, 'silvicultura')) && !(b.on === 'agua' && k === 'temploA' && e === 'mar')) return null;
+      if (b.on === 'agua' && s.cub[t] === 'hielo') return null; if (b.on === 'campo' && s.cub[t] === 'marisma') return null;
+      if (b.cub && s.cub[t] !== b.cub) return null; if (b.moja && (e === 'mar' || !moja(s, t, p))) return null; if (b.junto && !adjCount(s, p, t, b.junto)) return null;
+      if (b.cubre) { if (e !== 'campo' || s.cub[t] === b.cubre || s.road[t]) return null; if (!has(s, p, 'construccion') && !G.topo(s.N).nbr[t].some(x => moja(s, x, p))) return null; }
+      if (b.un && unitAt(s, t)) return null; if (b.uno && tiene(s, p, k)) return null; if (b.cub && s.res[t] && s.res[t] !== 'cultivo') return null;
+      if (b.tem && s.own.reduce((n, o, x) => n + (o === c.id && s.imp[x] && B[s.imp[x]].tem ? 1 : 0), 0) >= G.templosMax(s, p)) return null; }
+    if (b.adj && !adjCount(s, p, t, b.adj)) return null;
+    if (b.mk && !marketLvl(s, t)) return null;
+    if (UNIQ.includes(k) && s.own.some((o, x) => o === c.id && s.imp[x] === k)) return null;
+    if ((b.on === 'campo' || k === 'puerto') && s.res[t] && !b.res && k !== 'plantar' && b.b && !b.tem && k !== 'puerto' && s.res[t] === 'cultivo') { /* permitido: se pierde el cultivo */ }
+    const e2 = unitAt(s, t); if (e2 && e2.o !== p) return null; }
+  if (!has(s, p, b.tech)) return 'Necesitas ' + G.tinfo(s.players[p].tribe, b.tech).n;
+  if (s.players[p].stars < G.buildCost(s, p, k)) return 'Te faltan estrellas';
+  return ''; };
+G.trainList = (s, p) => ['guerrero', 'arquero', 'defensor', 'jinete', 'espadachin', 'catapulta', 'caballero', 'monje', 'espia'].filter(k => !(TRIBES[s.players[p].tribe].sin || []).includes(k)).map(k => G.rep(s, p, k)).concat(TRIBES[s.players[p].tribe].mas || []);
+G.trainCheck = function (s, p, c, k) {
+  if (c.o !== p) return null; if (U[k].tech && !has(s, p, U[k].tech)) return 'Necesitas ' + G.tinfo(s.players[p].tribe, U[k].tech).n;
+  if (unitAt(s, c.t)) return 'Hay una tropa en la ciudad'; if (G.support(s, c) >= G.capacity(c)) return 'Ciudad llena';
+  if (s.players[p].stars < U[k].c) return 'Te faltan estrellas'; return ''; };
+
+/* movimiento */
+G.reach = function (s, u) {
+  const d = U[u.k], p = u.o, tp = G.topo(s.N), out = {};
+  if (u.mv || (u.at && !d.esc)) return out;
+  const occ = {}; for (const x of s.units) if (x.id !== u.id) { if (x.o === p || G.seen(s, x, p)) occ[x.t] = x; }
+  const zoc = t => tp.nbr[t].some(n => occ[n] && occ[n].o !== p);
+  const m0 = G.movOf(s, u), boat = d.boat, best = {[u.t]: m0}, q = [[u.t, m0, 0]], amph = es(s, p, 'marea'), ab = es(s, p, 'abisal'), sw = nada(s, u), selv = es(s, p, 'selvana'), cef = es(s, p, 'cefira'), cie = es(s, p, 'cienaga');
+  const roadOk = t => s.road[t] || (cityAt(s, t) && cityAt(s, t).o === p);
+  while (q.length) {
+    q.sort((a, b) => b[1] - a[1]); const [t, m] = q.shift(); if (m < best[t] || m <= 0) continue;
+    for (const n of tp.nbr[t]) {
+      if (occ[n] && occ[n].o !== p && !d.jump) continue; let paso = 0;
+      if (!s.players[p].ex[n]) { if (boat && !d.m) continue; }
+      const e = suelo(s, n), wat = isWater(s, n), ma = s.cub[n] === 'marisma'; let left = m - 1, kind = 1;
+      if (e === 'mar' && !has(s, p, 'navegacion') && !d.fly) continue;
+      if (d.fly) { /* sin límites de terreno */ }
+      else if (d.jump) { if (wat) { if (left <= 0) continue; paso = 1; } else if (e === 'monte' && !has(s, p, 'escalada')) continue; }
+      else if (boat) { if (!wat && !(ma && ab)) { if (e === 'monte' && !has(s, p, 'escalada')) continue; left = 0; kind = 3; } }
+      else if (wat) { if (sw) {} else { const port = s.imp[n] === 'puerto' && ownerOf(s, n) === p; if (!port && !(amph && e === 'agua')) continue; left = 0; kind = 2; } }
+      else { if (e === 'monte' && !has(s, p, 'escalada')) continue;
+        const rd = !ab && roadOk(t) && roadOk(n) && (ownerOf(s, n) < 0 || ownerOf(s, n) === p) && !isWater(s, t);
+        if (rd) left = m - .5; else if ((e === 'monte' && !cef) || (e === 'bosque' && !selv) || (ma && !ab) || (s.cub[n] === 'cieno' && !cie)) left = 0; }
+      if (left < 0) left = 0; // con medio punto se puede dar un último paso
+      if (left > 0 && !d.jump && zoc(n)) left = 0;
+      if (best[n] !== undefined && best[n] >= left) continue;
+      best[n] = left; if (!occ[n] && !paso) out[n] = {from: t, kind}; else out[n] = {from: t, kind, pass: 1};
+      if (left > 0) q.push([n, left]);
+    }
+  }
+  for (const t in out) { const o = s.units.find(x => x.t === +t && x.id !== u.id); if (o && (o.o === p || G.seen(s, o, p))) out[t].pass = 1; }
+  delete out[u.t]; return out;
+};
+G.moves = (s, u) => { const r = G.reach(s, u), o = []; for (const t in r) if (!r[t].pass) o.push(+t); return o; };
+
+/* combate */
+G.defBonus = function (s, u) { const d = U[u.k], c = cityAt(s, u.t), e = suelo(s, u.t), p = u.o;
+  if (c && c.o === p && d.fort) return c.wall ? 4 : 1.5;
+  if ((e === 'bosque' && has(s, p, 'arqueria')) || (e === 'monte' && has(s, p, 'escalada')) || ((moja(s, u.t, p) || (s.cub[u.t] === 'hielo' && es(s, p, 'escarcha'))) && has(s, p, 'acuatismo'))) return 1.5; return 1; };
+const adjFriend = (s, p, t, not) => G.topo(s.N).nbr[t].some(n => { const x = unitAt(s, n); return x && x.o === p && x.id !== not; });
+G.calc = function (s, a, b) {
+  const A = U[a.k], D = U[b.k]; let atk = G.atkOf(a), dfb = G.defBonus(s, b); if (b.pz) dfb *= .6;
+  if (G.isPas(s, a.o, 'colmillo') && adjFriend(s, a.o, b.t, a.id)) atk *= 1.1;
+  if (G.isPas(s, b.o, 'aurea') && adjFriend(s, b.o, b.t, b.id)) dfb *= 1.15;
+  if (s.duo && s.players.filter(p => p.alive).length === 3 && ((s.hits[b.o] | (1 << a.o)) & 7 & ~(1 << b.o)) === (7 & ~(1 << b.o))) dfb *= 1.25;
+  const af = atk * a.hp / a.mx, df = D.d * b.hp / b.mx * dfb, tot = af + df || 1;
+  let dmg = Math.round(af / tot * atk * 4.5), ret = Math.round(df / tot * D.d * 4.5);
+  dmg = Math.min(dmg, b.hp); const kill = dmg >= b.hp;
+  if (kill || D.stiff || A.sorp || G.topo(s.N).d(a.t, b.t) > D.r || !G.seen(s, a, b.o)) ret = 0;
+  return {dmg, ret: Math.min(ret, a.hp), kill}; };
+G.targets = function (s, u) {
+  const d = U[u.k], tp = G.topo(s.N); if (u.at || (u.mv && !d.dash)) return [];
+  const o = []; for (const x of s.units) if (x.o !== u.o && tp.d(u.t, x.t) <= d.r && G.seen(s, x, u.o)) { if (d.conv || d.a > 0) o.push(x.t); }
+  if (u.k === 'espia') for (const c of s.cities) if (c.o !== u.o && tp.d(u.t, c.t) <= 1 && !o.includes(c.t)) o.push(c.t);
+  return o; };
+G.canCapture = function (s, u) { if (u.mv || u.at || U[u.k].boat) return false; if (s.vil[u.t]) return true; const c = cityAt(s, u.t); return !!c && c.o !== u.o; };
+G.canHeal = (s, u) => !u.mv && !u.at && (u.hp < u.mx || !!u.pz);
+/* sacrificio de Víspera: qué población daría, o 0 si no se puede */
+G.sacVal = function (s, u) { if (!es(s, u.o, 'vispera') || u.mv || u.at || U[u.k].sup || U[u.k].boat || s.own[u.t] < 0) return 0; const c = s.cities[s.own[u.t]]; if (c.o !== u.o || c.sac === s.turn + 1) return 0; let n = 0; s.own.forEach((o, x) => { if (o === c.id && s.imp[x] === 'cripta') n++; }); return Math.max(1, Math.floor((U[u.k].c || 0) / 2)) + Math.min(2, n); };
+G.canVet = (s, u) => !u.vet && u.kl >= 3 && !U[u.k].stat;
+G.canMedic = (s, u) => U[u.k].heal && !u.at && G.topo(s.N).nbr[u.t].some(n => { const x = unitAt(s, n); return x && x.o === u.o && x.hp < x.mx; });
+G.boatUps = (s, u) => (u.k === 'balsa' || (es(s, u.o, 'abisal') && !U[u.k].boat && !U[u.k].sup && !u.at && moja(s, u.t, u.o))) && ownerOf(s, u.t) === u.o ? ['velero', 'ariete', 'bombardero'].map(k => G.rep(s, u.o, k)).filter(k => has(s, u.o, U[k].tech)) : [];
+
+/* puntos */
+G.score = function (s, p) { const P = s.players[p]; if (!P.alive) return 0; let n = 0;
+  for (const u of s.units) if (u.o === p) n += U[u.k].sup || u.k === 'coloso' ? 50 : 5 * (U[u.k].c || (u.car ? U[u.car].c : 0));
+  for (const c of G.citiesOf(s, p)) n += 100 + 50 * (c.l - 1) + 250 * c.park;
+  for (let t = 0; t < s.own.length; t++) { if (P.ex[t]) n += 5; if (ownerOf(s, t) === p) { n += 20; if (s.imp[t] && B[s.imp[t]].tem) n += 100 + 50 * (s.lvl[t] - 1); } }
+  for (const k of P.tech) n += 100 * TECH[k].t; return n; };
+
+/* ---------- Acciones ---------- */
+function addPop(s, c, n) { c.pop += n; while (c.pop >= c.l + 1) { c.pop -= c.l + 1; c.l++; c.pend.push(c.l); } }
+G.rewards = l => l === 2 ? ['taller', 'explorador'] : l === 3 ? ['muralla', 'estrellas'] : l === 4 ? ['poblacion', 'fronteras'] : ['parque', 'gigante'];
+G.REW = {taller: ['Taller', '+1 ★ por turno'], explorador: ['Explorador', 'Descubre mapa'], muralla: ['Muralla', 'Defensa ×4 en la ciudad'], estrellas: ['Tesoro', '+5 ★ ahora'],
+  poblacion: ['Crecimiento', '+3 de población'], fronteras: ['Fronteras', 'Territorio más grande'], parque: ['Parque', '+1 ★ por turno y 250 puntos'], gigante: ['Superunidad', 'Aparece en la ciudad']};
+const valor = u => U[u.k].sup || u.k === 'coloso' ? 10 : (U[u.k].c || 2) + (u.car ? U[u.car].c || 0 : 0);
+function kill(s, u, by) { s.units = s.units.filter(x => x !== u); s.players[u.o].lost++; if (by !== undefined && by >= 0 && by !== u.o) { const K = s.players[by]; K.kills++;
+    if (K.tribe === 'colmillo') { const n = Math.ceil(valor(u) / 2) + Math.min(3, cuantos(s, by, 'totem')); K.stars += n; if (EV) EV.push({x: 'botin', t: u.t, n}); } }
+  if (u.pz && !agua0(s, u.t) && !cityAt(s, u.t) && !s.vil[u.t] && !s.imp[u.t] && s.players.some((q, i) => q.tribe === 'cienaga' && q.alive && i !== u.o)) { s.cub[u.t] = 'cieno'; if (s.terr[u.t] === 'campo') s.res[u.t] = 'seta'; if (EV) EV.push({x: 'brota', t: u.t}); } }
+/* congela la casilla y las de alrededor */
+const helable = G.helable = (s, t, p) => s.cub[t] !== 'hielo' && s.terr[t] !== 'monte' && !cityAt(s, t) && !s.vil[t] && !(s.imp[t] && ownerOf(s, t) !== p) && !(s.terr[t] === 'mar' && !has(s, p, 'navegacion'));
+function congelaSuelo(s, u) { const o = []; for (const t of [u.t, ...G.topo(s.N).nbr[u.t]]) { if (!helable(s, t, u.o)) continue; const y = unitAt(s, t); if (y && U[y.k].boat) continue; if (s.res[t] === 'seta') s.res[t] = ''; s.cub[t] = 'hielo'; o.push(t); } if (o.length && EV) EV.push({x: 'hiela', t: u.t, ts: o}); }
+const envenena = (s, v, ev) => { if (!v.pz && !es(s, v.o, 'cienaga')) { v.pz = 1; ev.push({x: 'veneno', t: v.t}); } };
+const congela = (s, v, ev) => { if (!v.fz && !v.im) { v.fz = 1; ev.push({x: 'congela', t: v.t}); } };
+/* lo que pasa al terminar en una casilla */
+function pisa(s, u, ev) { const d = U[u.k], t = u.t, c = s.cub[t]; if (!d.fly) { if (c === 'cieno' && !agua0(s, t) && !d.jump) envenena(s, u, ev); if (c === 'hielo' && !agua0(s, t) && !es(s, u.o, 'escarcha') && !(s.imp[t] && ownerOf(s, t) !== u.o)) { s.cub[t] = ''; ev.push({x: 'derrite', t}); } }
+  if (d.flood && s.terr[t] === 'campo' && !s.imp[t] && !cityAt(s, t) && !s.vil[t] && !s.road[t] && c !== 'marisma') { s.cub[t] = 'marisma'; s.res[t] = ''; ev.push({x: 'inunda', t}); }
+  if (d.hiela) congelaSuelo(s, u); }
+/* desplaza a v una casilla: lejos del atacante, o hacia él */
+function mueveForzado(s, u, v, tira, ev) { if (U[v.k].sup) return; const tp = G.topo(s.N), d0 = tp.d(u.t, v.t), op = tp.nbr[v.t].filter(t => !unitAt(s, t) && !s.vil[t] && !(cityAt(s, t) && cityAt(s, t).o !== v.o) && (U[v.k].fly || (U[v.k].boat ? isWater(s, t) : !isWater(s, t) || nada(s, v))) && (suelo(s, t) !== 'monte' || U[v.k].fly) && (tira ? tp.d(u.t, t) < d0 : tp.d(u.t, t) > d0)); if (!op.length) return;
+  const N = s.N, xy = t => [t % N, Math.floor(t / N)], a = xy(u.t), b = xy(v.t), k = tira ? -1 : 1, g = [b[0] + k * Math.sign(b[0] - a[0]), b[1] + k * Math.sign(b[1] - a[1])]; op.sort((p, q) => { const P = xy(p), Q = xy(q); return (Math.abs(P[0] - g[0]) + Math.abs(P[1] - g[1])) - (Math.abs(Q[0] - g[0]) + Math.abs(Q[1] - g[1])) || p - q; });
+  const from = v.t; place(s, v, op[0]); ev.push({x: 'empuja', u: v.id, path: [from, op[0]], tira: tira ? 1 : 0}); pisa(s, v, ev); }
+function place(s, u, t) { u.t = t; see(s, u.o, t, Math.max(U[u.k].vis || 1, s.terr[t] === 'monte' && !U[u.k].boat ? (es(s, u.o, 'cefira') ? 3 : 2) : 1)); }
+function land(s, u, t) { // ajusta el tipo según agua o tierra
+  const d = U[u.k];
+  if (isWater(s, t) && !d.boat && !d.fly && !nada(s, u)) { u.car = u.k; u.k = d.sup ? 'coloso' : 'balsa'; }
+  else if (!moja(s, t, u.o) && d.boat) { u.k = u.car; delete u.car; return true; } return false; }
+function pushAway(s, u) { const tp = G.topo(s.N), f = r => tp.rings[u.t][r].find(t => !unitAt(s, t) && !isWater(s, t) && !s.vil[t] && !cityAt(s, t) && (s.terr[t] !== 'monte' || has(s, u.o, 'escalada')));
+  const t = f(1) !== undefined ? f(1) : f(2); if (t === undefined) kill(s, u); else place(s, u, t); }
+function connect(s, p) { // ciudades unidas a la capital por caminos o puertos
+  const tp = G.topo(s.N), cap = s.cities.find(c => c.cap === p && c.o === p), my = G.citiesOf(s, p), linked = new Set(), ab = es(s, p, 'abisal') && has(s, p, 'caminos');
+  if (cap) { const seen = new Set([cap.t]), q = [cap.t], ports = []; for (let t = 0; t < s.imp.length; t++) if (s.imp[t] === 'puerto' && ownerOf(s, t) === p) ports.push(t);
+    const ok = t => (s.road[t] && (ownerOf(s, t) < 0 || ownerOf(s, t) === p)) || (cityAt(s, t) && cityAt(s, t).o === p) || (s.imp[t] === 'puerto' && ownerOf(s, t) === p) || (ab && moja(s, t, p) && (ownerOf(s, t) < 0 || ownerOf(s, t) === p));
+    for (let h = 0; h < q.length; h++) { const t = q[h];
+      for (const n of tp.nbr[t]) if (!seen.has(n) && ok(n)) { seen.add(n); q.push(n); }
+      if (s.imp[t] === 'puerto') for (const n of ports) if (!seen.has(n) && tp.d(t, n) <= 4) { seen.add(n); q.push(n); } }
+    for (const c of my) if (c !== cap && seen.has(c.t)) linked.add(c.id); }
+  for (const c of my) { if (c === cap) continue; const l = linked.has(c.id) ? 1 : 0; if (l && !c.con) { c.con = 1; addPop(s, c, 1); if (cap) addPop(s, cap, 1); } else if (!l && c.con) { c.con = 0; c.pop -= 1; if (cap) cap.pop -= 1; } } }
+function reward(s, c, i) {
+  const l = c.pend.shift(), r = G.rewards(l)[i ? 1 : 0], tp = G.topo(s.N), p = c.o;
+  if (r === 'taller') c.ws = 1; else if (r === 'muralla') c.wall = 1; else if (r === 'estrellas') s.players[p].stars += 5; else if (r === 'poblacion') addPop(s, c, 3);
+  else if (r === 'fronteras') { c.big = 1; claim(s, c, 2); } else if (r === 'parque') c.park++;
+  else if (r === 'gigante') { const u = unitAt(s, c.t); if (u) pushAway(s, u); spawn(s, p, G.rep(s, p, 'gigante'), c.t, c.id); }
+  else if (r === 'explorador') { let t = c.t; const ex = s.players[p].ex; for (let k = 0; k < 15; k++) { let bs = -1, bt = t; for (const n of tp.nbr[t]) { if (isWater(s, n)) continue; const g = tp.nbr[n].filter(x => !ex[x]).length + rnd(s) * 2; if (g > bs) { bs = g; bt = n; } } t = bt; see(s, p, t, 1); } } }
+function checkDead(s, p) { if (p < 0 || !s.players[p].alive || G.citiesOf(s, p).length) return; s.players[p].alive = false; s.units = s.units.filter(u => u.o !== p); s.log.push({x: 'fin', p}); }
+function checkWin(s) { const al = s.players.map((p, i) => i).filter(i => s.players[i].alive); if (al.length === 1) s.over = {w: al[0], why: 'conquista'}; }
+function takeCity(s, c, u) { const old = c.o, p = u.o; for (const x of s.units) if (x.home === c.id) x.home = -1; c.o = p; c.pend = []; c.con = 0; c.riot = 0; u.home = c.id; if (es(s, p, 'colmillo')) s.players[p].stars += 3; see(s, p, c.t, 2); s.log.push({x: 'toma', p, q: old, c: c.id}); connect(s, old); connect(s, p); checkDead(s, old); checkWin(s); }
+function sweep(s, u) { // casilla de recursos que un edificio borra
+}
+
+/* daño a todos los enemigos junto a una casilla */
+function area(s, u, t, skip, ev, k, name) { const hit = []; for (const x of G.topo(s.N).nbr[t]) { if (x === skip) continue; const y = unitAt(s, x); if (!y || y.o === u.o || !G.seen(s, y, u.o)) continue; const q = Math.min(y.hp, Math.max(1, Math.floor(G.calc(s, u, y).dmg * k))); hit.push([y, q]); }
+  for (const [y, q] of hit) { y.hp -= q; s.hits[y.o] |= 1 << u.o; ev.push({x: 'salpica', t: y.t, dmg: q, vk: y.k, vo: y.o, die: y.hp <= 0, by: name}); if (y.hp <= 0) { kill(s, y, u.o); u.kl++; } } if (hit.length || name !== 'pisoton') ev.push({x: name, t, n: hit.length}); }
+/* Aplica una acción. Devuelve '' si vale o el motivo si no. ev recoge efectos para la animación. */
+/* encuentros: la primera vez que ves tropas, ciudades o territorio de cada rival */
+function encuentra(s, ev) { for (let p = 0; p < 3; p++) { const m = s.met[p]; if (m.length > 1 || !s.players[p].alive) continue; const ex = s.players[p].ex; for (let q = 0; q < 3; q++) { if (q === p || m.includes(q)) continue; let ve = s.units.some(u => u.o === q && G.seen(s, u, p)); if (!ve) for (let t = 0; t < s.own.length && !ve; t++) ve = ex[t] && s.own[t] >= 0 && s.cities[s.own[t]].o === q; if (ve) { const n = G.ENC[m.length]; m.push(q); s.players[p].stars += n; ev.push({x: 'conoce', p, q, n}); } } } }
+G.sabe = (s, p, q) => !s.met || !!s.over || p === q || s.met[p].includes(q);
+G.apply = function (s, act, ev) { ev = ev || []; const r = aplica(s, act, ev); if (!r && s.met && act[0] !== 'L') encuentra(s, ev); return r; };
+function aplica(s, act, ev) {
+  if (s.over) return 'La partida ha terminado';
+  ev = ev || []; EV = ev; const p = s.cur, P = s.players[p], [k, a, b] = act, tp = G.topo(s.N);
+  if (k === 'E') return endTurn(s, ev);
+  if (k === 'R') { if (!own(TECH, a) || !G.canTech(s, p, a)) return 'No disponible'; const c = G.techCost(s, p, a); if (P.stars < c) return 'Te faltan estrellas'; P.stars -= c; P.tech.push(a); if (P.tribe === 'abaco' && tiene(s, p, 'laboratorio')) P.stars += 3; if (a === 'caminos' && P.tribe === 'abisal') connect(s, p);
+    if (a === 'diplomacia') for (const x of s.cities) if (x.cap >= 0) see(s, p, x.t, 1); ev.push({x: 'tech', k: a}); return ''; }
+  if (k === 'L') { const c = s.cities[a]; if (!c || c.o !== p || !c.pend.length) return 'Nada que elegir'; reward(s, c, b); ev.push({x: 'nivel', t: c.t, o: p}); return ''; }
+  if (k === 'T') { const c = s.cities[a]; if (!c || !G.trainList(s, p).includes(b)) return 'No se puede'; const w = G.trainCheck(s, p, c, b); if (w !== '') return w || 'No se puede'; P.stars -= U[b].c; const u = spawn(s, p, b, c.t, c.id); ev.push({x: 'nace', t: c.t, u: u.id}); return ''; }
+  if (k === 'B') { const d = own(B, b) && B[b]; if (!d) return 'No existe'; const w = G.buildCheck(s, p, a, b); if (w !== '') return w || 'No se puede aquí'; P.stars -= G.buildCost(s, p, b); const c = s.own[a] >= 0 ? s.cities[s.own[a]] : null;
+    if (d.road) { s.road[a] = 1; connect(s, p); }
+    else if (d.dem) { const o = s.imp[a], bo = B[o]; let n = bo.pop || 0; if (bo.adj || bo.crece) n = s.lvl[a] * 1; if (bo.mk) n = 0; c.pop -= n; s.imp[a] = ''; s.lvl[a] = 0;
+      for (const y of ADJ) if (cuenta(B[y], o)) for (const x of tp.nbr[a]) if (s.imp[x] === y && ownerOf(s, x) === p) { const q = s.lvl[x], z = nivAdj(s, p, x, B[y]); s.lvl[x] = z; s.cities[s.own[x]].pop -= q - z; }
+      connect(s, p); }
+    else if (d.to) { s.terr[a] = d.to; s.res[a] = d.gives || ''; if (s.cub[a] !== 'hielo') s.cub[a] = ''; }
+    else if (d.cubre) { s.cub[a] = d.cubre; s.res[a] = ''; connect(s, p); }
+    else if (d.un) { s.res[a] = ''; const u = spawn(s, p, d.un, a, -1); ev.push({x: 'encanta', t: a, u: u.id}); return ''; }
+    else if (d.take) { s.res[a] = ''; addPop(s, c, d.pop); }
+    else { s.imp[a] = b; s.lvl[a] = d.crece ? 0 : 1; if (d.on === 'campo' || d.on === 'bosque' || d.on === 'agua' || d.tem || d.moja || d.cub) s.res[a] = ''; if (b === 'charca') s.cub[a] = 'cieno';
+      let n = d.pop || 0; if (d.adj) s.lvl[a] = n = nivAdj(s, p, a, d);
+      if (n) addPop(s, c, n);
+      for (const y of ADJ) if (cuenta(B[y], b)) for (const x of tp.nbr[a]) if (x !== a && s.imp[x] === y && ownerOf(s, x) === p) { const q = s.lvl[x], z = nivAdj(s, p, x, B[y]); s.lvl[x] = z; if (z > q) addPop(s, s.cities[s.own[x]], z - q); }
+      if (b === 'puerto') connect(s, p); }
+    ev.push({x: 'obra', t: a, k: b}); return ''; }
+  const u = unit(s, a); if (!u || u.o !== p) return 'Esa tropa no es tuya';
+  if (k === 'M') { const r = G.reach(s, u); if (!r[b] || r[b].pass) return 'No llega hasta ahí';
+    const path = [b]; let t = b, g = 0; while (r[t] && r[t].from !== u.t && g++ < 30) { t = r[t].from; path.unshift(t); } const from = u.t;
+    let stop = b; for (const x of path) { const hid = s.units.find(y => y.t === x && y.o !== p && (x === b || !G.seen(s, y, p))); if (hid) { stop = null; break; } see(s, p, x, 1); }
+    if (stop === null) { u.mv = 1; ev.push({x: 'choca', t: from}); return ''; }
+    const landed = land(s, u, b); place(s, u, b); u.mv = 1; if (landed) u.at = 1; ev.push({x: 'mueve', u: u.id, path: [from, ...path]}); pisa(s, u, ev); if (U[u.k].stomp) area(s, u, u.t, -1, ev, .5, 'pisoton'); return ''; }
+  if (k === 'A') { if (!G.targets(s, u).includes(b)) return 'No puede atacar ahí'; const d = U[u.k], v = unitAt(s, b), hiddenBy = u.o;
+    if (u.k === 'espia') { const c = cityAt(s, b); if (c && c.o !== p) { const st = G.cityIncome(s, c); P.stars += st; c.riot = 1; kill(s, u); let n = Math.min(5, c.l); s.hits[c.o] |= 1 << p;
+        for (const x of tp.nbr[b]) if (n > 0 && !unitAt(s, x) && !isWater(s, x) && s.terr[x] !== 'monte' && !cityAt(s, x)) { const g = spawn(s, p, 'daga', x, -1, false); g.home = -1; n--; } ev.push({x: 'revuelta', t: b, n: st}); return ''; } }
+    if (d.boom) { s.hits[v.o] |= 1 << p; const r = G.calc(s, u, v), o = u.t; ev.push({x: 'ataca', u: u.id, k: u.k, o: p, from: o, t: b, dmg: r.dmg, ret: 0, kill: r.kill, vk: v.k, vo: v.o, boom: 1}); area(s, u, o, b, ev, .5, 'explota'); if (d.tox) for (const x of tp.nbr[o]) { const y = unitAt(s, x); if (y && y.o !== p) envenena(s, y, ev); } if (d.bog) for (const x of [o, ...tp.nbr[o]]) if (!agua0(s, x) && s.terr[x] === 'campo' && !s.imp[x] && !cityAt(s, x) && !s.vil[x]) s.cub[x] = 'cieno'; v.hp -= r.dmg; if (r.kill) kill(s, v, p); if (s.units.includes(u)) { s.units = s.units.filter(x => x !== u); P.lost++; } return ''; }
+    if (d.conv) { v.o = p; v.home = -1; v.mv = v.at = 1; u.at = u.mv = 1; s.hits[p] |= 0; see(s, p, v.t, 1); ev.push({x: 'convierte', t: b, from: u.t, o: p}); return ''; }
+    const r = G.calc(s, u, v); s.hits[v.o] |= 1 << p; const from = u.t; v.hp -= r.dmg; u.at = 1; ev.push({x: 'ataca', u: u.id, k: u.k, o: p, from, t: b, dmg: r.dmg, ret: r.ret, kill: r.kill, vk: v.k, vo: v.o, die: !r.kill && r.ret >= u.hp});
+    if (G.isPas(s, p, 'vispera') && tp.d(from, b) === 1 && d.r === 1 && !d.boat) { const o = u.hp; u.hp = Math.min(u.mx, u.hp + Math.floor(r.dmg / 2)); if (u.hp > o) ev.push({x: 'drena', from: b, t: from, n: u.hp - o}); }
+    if (d.zap || d.quake) area(s, u, from, b, ev, d.zap ? 1 : .5, d.zap ? 'descarga' : 'terremoto');
+    if (d.splash) for (const x of tp.nbr[b]) { const y = unitAt(s, x); if (y && y.o !== p) { const q = Math.min(y.hp, Math.max(1, Math.floor(G.calc(s, u, y).dmg / 2))); y.hp -= q; if (d.tox && y.hp > 0) envenena(s, y, ev); ev.push({x: 'salpica', t: x, dmg: q, vk: y.k, vo: y.o, die: y.hp <= 0}); if (y.hp <= 0) { kill(s, y, p); u.kl++; } } }
+    if (d.grow && !d.boat) { const n = (r.kill ? 1 : 0); if (n && (u.gr || 0) < 5) { u.gr = (u.gr || 0) + 1; u.mx += 6; u.hp = Math.min(u.mx, u.hp + 6); ev.push({x: 'crece', t: u.t, u: u.id}); } }
+    if (!r.kill) { if (d.tox) envenena(s, v, ev); if (d.frio) congela(s, v, ev); if (d.raiz) { v.rt = 1; ev.push({x: 'raices', t: v.t}); } if ((d.push || d.pull) && u.hp > r.ret) mueveForzado(s, u, v, d.pull, ev); }
+    if (r.kill) { kill(s, v, p); u.kl++; if (d.per) { u.at = 0; u.mv = 1; }
+      if (d.r === 1 && tp.d(from, b) === 1) { const wat = isWater(s, b), e = suelo(s, b); const ok = d.fly || (d.boat ? moja(s, b, p) && (e !== 'mar' || has(s, p, 'navegacion')) : (!wat || nada(s, u)) && (e !== 'monte' || has(s, p, 'escalada')) && (e !== 'mar' || has(s, p, 'navegacion')));
+        if (ok) { place(s, u, b); ev.push({x: 'avanza', u: u.id, path: [from, b]}); pisa(s, u, ev); } } }
+    else { u.hp -= r.ret; if (u.hp <= 0) { kill(s, u, v.o); v.kl++; } }
+    if (d.esc) u.mv = 0; else if (!d.per || !r.kill) u.mv = 1; return ''; }
+  if (k === 'C') { if (!G.canCapture(s, u)) return 'Tiene que empezar el turno aquí'; const v = s.vil[u.t]; u.mv = u.at = 1;
+    if (v === 1) { const c = addCity(s, u.t, p, false); u.home = c.id; if (P.tribe === 'colmillo') P.stars += 3; connect(s, p); ev.push({x: 'funda', t: u.t}); }
+    else if (v) { s.vil[u.t] = 0; if (v === 2) P.stars += 10; else { const c = s.cities.find(c => c.cap === p && c.o === p) || G.citiesOf(s, p)[0]; addPop(s, c, 3); } ev.push({x: 'ruina', t: u.t, v}); }
+    else { const c = cityAt(s, u.t); takeCity(s, c, u); ev.push({x: 'toma', t: u.t}); } return ''; }
+  if (k === 'H') { if (!G.canHeal(s, u)) return 'No puede descansar'; const o = u.hp; if (u.pz) delete u.pz; else u.hp = Math.min(u.mx, u.hp + (ownerOf(s, u.t) === p ? 4 : 2)); u.mv = u.at = 1; ev.push({x: 'cura', t: u.t, n: u.hp - o}); return ''; }
+  if (k === 'F') { if (!G.canMedic(s, u)) return 'Nadie que curar'; for (const n of tp.nbr[u.t]) { const x = unitAt(s, n); if (x && x.o === p && x.hp < x.mx) { const o = x.hp; delete x.pz; x.hp = Math.min(x.mx, x.hp + 4); ev.push({x: 'cura', t: n, n: x.hp - o}); } } u.at = u.mv = 1; return ''; }
+  if (k === 'P') { if (!G.canVet(s, u)) return 'Aún no es veterano'; u.vet = 1; u.mx += 5; u.hp = u.mx; ev.push({x: 'cura', t: u.t, n: 5}); return ''; }
+  if (k === 'S') { const n = G.sacVal(s, u); if (!n) return 'No se puede sacrificar'; const c = s.cities[s.own[u.t]], t = u.t; s.units = s.units.filter(x => x !== u); c.sac = s.turn + 1; P.sac++; addPop(s, c, n); ev.push({x: 'sacrificio', t, to: c.t, n, k: u.k, o: p}); return ''; }
+  if (k === 'U') { if (!G.boatUps(s, u).includes(b)) return 'No se puede mejorar'; if (P.stars < U[b].c) return 'Te faltan estrellas'; P.stars -= U[b].c; if (!U[u.k].boat) u.car = u.k; u.k = b; u.mv = u.at = 1; ev.push({x: 'nace', t: u.t}); return ''; }
+  if (k === 'X') { if (!has(s, p, 'espiritu')) return 'Necesitas Espíritu libre'; if (u.mv || u.at) return 'Ya ha actuado'; P.stars += Math.floor((U[u.k].c || 0) / 2); s.units = s.units.filter(x => x !== u); return ''; }
+  return 'Acción desconocida';
+}
+function endTurn(s, ev) {
+  const p = s.cur; for (const c of G.citiesOf(s, p)) { let g = 0; while (c.pend.length && g++ < 20) reward(s, c, 0); c.riot = 0; }
+  s.hits[p] = 0;
+  let n = p, g = 0; do { n = (n + 1) % 3; if (n === 0) s.turn++; } while (!s.players[n].alive && g++ < 4);
+  if (s.mode === 'gloria' && s.turn >= s.limit) { const sc = [0, 1, 2].map(i => G.score(s, i)); s.over = {w: sc.indexOf(Math.max(...sc)), why: 'gloria', sc}; return ''; }
+  s.cur = n; startTurn(s, n); ev.push({x: 'turno', p: n}); return ''; }
+function startTurn(s, p) {
+  if (s.turn > 0) s.players[p].stars += G.income(s, p);
+  const N3 = s.turn > 0 && s.turn % 3 === 0; if (N3) for (let t = 0; t < s.imp.length; t++) if (s.imp[t] && ownerOf(s, t) === p) { const b = B[s.imp[t]]; if (b.tem && s.lvl[t] < 5) s.lvl[t]++; if (b.crece && s.lvl[t] < 3) { s.lvl[t]++; addPop(s, s.cities[s.own[t]], 1); } }
+  if (s.turn > 0 && s.turn % 4 === 0 && es(s, p, 'selvana')) for (let t = 0; t < s.imp.length; t++) if (s.imp[t] === 'claro' && ownerOf(s, t) === p && animales(s, t) < 3) { const h = G.topo(s.N).nbr[t].find(x => s.terr[x] === 'bosque' && !s.res[x] && !s.imp[x] && !cityAt(s, x) && !s.vil[x] && !unitAt(s, x)); if (h !== undefined) s.res[h] = 'animal'; }
+  const mia = s.players.some((q, i) => i !== p && q.alive && q.tribe === 'cienaga' && q.tech.includes('construccion'));
+  for (const u of s.units) if (u.o === p) { u.mv = u.at = 0; delete u.im; if (u.fz) { u.mv = u.at = 1; delete u.fz; u.im = 1; } if (u.rt) { u.mv = 1; delete u.rt; }
+    if (u.pz) u.hp = Math.max(1, u.hp - (mia ? 2 : 1)); else if (es(s, p, 'musgo') && u.hp < u.mx && ownerOf(s, u.t) === p) u.hp = Math.min(u.mx, u.hp + 2);
+    const d = U[u.k]; if (d.ev) { u.ag = (u.ag || 0) + 1; if (u.ag >= d.ed) { const n = U[d.ev], l = u.mx - u.hp; u.k = d.ev; u.mx = n.hp; u.hp = Math.max(1, n.hp - l); } } } }
+G.hash = function (s) { let h = 7; const add = n => { h = (Math.imul(h, 31) + (n | 0)) | 0; }; add(s.turn); add(s.cur); add(s.rng); s.units.forEach(u => { add(u.t); add(Math.round(u.hp * 10)); add(u.o); }); s.cities.forEach(c => { add(c.o); add(c.l); add(c.pop); }); s.players.forEach(p => { add(p.stars); add(p.tech.length); }); return (h >>> 0).toString(36); };
+
+root.TRI = G; if (typeof module !== 'undefined') module.exports = G;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
