@@ -3,7 +3,7 @@ import { randomBytes, scryptSync, timingSafeEqual, createHash } from 'node:crypt
 import '../../src/engine.js';
 import '../../src/ai.js';
 const G = globalThis.TRI, AI = globalThis.TRI_AI;
-export const INICIO = 2, PRECIO = 1, PREMIO = 1; // monedas al empezar, lo que cuesta una tribu y lo que da una victoria
+export const INICIO = 2, PRECIO = 1, PREMIO = 2; // monedas al empezar, lo que cuesta una tribu y lo que da una victoria
 const err = (error, status = 400) => ({ status, body: { error } });
 export const slug = n => String(n || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const hash = (c, sal) => scryptSync(String(c), sal, 32).toString('hex'), sha = t => createHash('sha256').update(t).digest('hex');
@@ -31,7 +31,7 @@ export async function perfiles(op, b, store, sala) {
   const q = await quien(store, b.tk); if (!q) return err('Vuelve a entrar en tu perfil', 401);
   if (op === 'yo') return { body: vista(q.p) };
   if (op === 'salir') { const h = sha(String(b.tk).split('.')[1]); await cambia(store, q.id, p => { p.s = p.s.filter(x => x !== h); }); return { body: { ok: true } }; }
-  if (op === 'compra') { if (!Object.hasOwn(G.TRIBES, String(b.t))) return err('Esa tribu no existe'); const r = await cambia(store, q.id, p => { if (p.t.includes(b.t)) return false; if (p.m < PRECIO) return err('No tienes monedas. Gana una partida para conseguir otra.', 402); p.m -= PRECIO; p.t.push(b.t); }); return r.error || { body: vista(r.p) }; }
+  if (op === 'compra') { if (!Object.hasOwn(G.TRIBES, String(b.t))) return err('Esa tribu no existe'); const r = await cambia(store, q.id, p => { if (p.t.includes(b.t)) return false; if (p.m < PRECIO) return err('No tienes monedas. Gana una partida para conseguir más.', 402); p.m -= PRECIO; p.t.push(b.t); }); return r.error || { body: vista(r.p) }; }
   if (op === 'fin' && b.code) { const code = String(b.code); if (!/^[A-Z0-9]{5}$/.test(code)) return err('Sala no válida'); const { meta, seats, turns } = await sala(code); if (!meta || ![0, 1, 2].every(i => seats[i])) return err('Esa sala no existe', 404); if (![0, 1, 2].some(i => seats[i].p === q.id)) return { body: { ...vista(q.p), cuenta: false } };
     let f = await store.get(code + '/fin', { type: 'json' }); if (!f) { f = repite(meta, seats, turns); if (!f) return err('La partida no ha terminado todavía', 409); f.f = Date.now(); await store.setJSON(code + '/fin', f, { onlyIfNew: true }); }
     /* se apunta a los tres, aunque alguno no llegue a abrir el final */
