@@ -1,6 +1,7 @@
 """Comprobaciones de oído… con números: empalmes, notas que chocan, equilibrio entre voces y espectro. Uso: python3 revisa.py [tribu…]"""
 import sys, numpy as np
-from temas import T
+import temas, variaciones
+T = {**temas.T, **variaciones.T}
 from motor import *
 NN = 'C C# D Eb E F F# G Ab A Bb B'.split(); nota = lambda m: NN[m % 12]+str(m//12-1)
 for k in sys.argv[1:] or T:

@@ -21,6 +21,7 @@ _S = tinysoundfont.Synth(gain=-8, samplerate=SR); _F = _S.sfload(BANCO)
 
 class Tema:
     def __init__(s, id, u, n, compases, acordes, swing=0, rev=(2.2, .22, 5500), human=.006):
+        s.datos = (u, n, compases, acordes, swing)
         """u = segundos por unidad (corchea), n = unidades por compás"""
         s.id, s.u, s.n, s.c, s.sw, s.rev, s.hu = id, u, n, compases, swing, rev, human
         s.ac = acordes.replace('|', ' ').split(); s.por = len(s.ac)//compases; assert s.por*compases == len(s.ac), (id, len(s.ac))
@@ -178,6 +179,19 @@ def circ(a, eq):
 def kpeso(x):
     b1, a1 = [1.53512485958697, -2.69169618940638, 1.19839281085285], [1, -1.69065929318241, .73248077421585]; b2, a2 = [1, -2, 1], [1, -1.99004745483398, .99007225036621]
     return signal.lfilter(b2, a2, signal.lfilter(b1, a1, x))
+def theremin(m, d, v, r):
+    """onda que canta con vibrato y llega resbalando a la nota"""
+    f = hz(m); n = int((d+.18)*SR); t = np.arange(n)/SR; g = 1-.045*np.exp(-t/.05)+.009*np.sin(TAU*5.6*t)*np.clip(t/.35, 0, 1); ph = TAU*np.cumsum(f*g)/SR; o = np.sin(ph)+.24*np.sin(2*ph)+.09*np.sin(3*ph)+.03*np.sin(4*ph); return o*np.minimum(1, t/.05)*np.clip((d+.18-t)/.16, 0, 1)*v
+def chip(ancho=.25, dec=0):
+    """consola antigua: onda cuadrada sin aristas digitales"""
+    def g(m, d, v, r):
+        f = hz(m); n = int((d+.02)*SR); t = np.arange(n)/SR; o = sum(np.sin(np.pi*k*ancho)/k*np.cos(TAU*f*k*t*(1+.0016*np.sin(TAU*6*t))) for k in range(1, max(2, int(9000/f)))); return o*np.minimum(1, t/.003)*np.clip((d+.02-t)/.015, 0, 1)*(np.exp(-t/dec) if dec else 1)*v
+    return g
+def gong(m, d, v, r): f = hz(m); return modal([(f, 1, 1.5), (f*1.52, .7, 1.2), (f*2.03, .6, .9), (f*2.74, .5, .6), (f*3.9, .3, .3), (f*5.2, .15, .18)], 4)*np.minimum(1, np.arange(4*SR)/SR/.012)*v
+def tubo(f=310, dec=.16):
+    """chatarra: tubo o bidón golpeado"""
+    def g(m, d, v, r): q = f*r.uniform(.98, 1.02); return modal([(q, 1, dec), (q*2.32, .8, dec*.7), (q*3.87, .6, dec*.45), (q*6.1, .35, dec*.25)], .9)*v
+    return g
 def lufs(m):
     k = kpeso(np.concatenate([m, m], 1))[:, m.shape[1]:]; w = int(.4*SR); h = w//4; P = np.array([sum(np.mean(c[i:i+w]**2) for c in k) for i in range(0, k.shape[1]-w, h)]); L = -.691+10*np.log10(P+1e-12)
     a = L > -70; g = -.691+10*np.log10(P[a].mean())-10; a &= L > g; return -.691+10*np.log10(P[a].mean())
