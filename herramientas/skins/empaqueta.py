@@ -9,7 +9,7 @@ def lee(d,q,k):
     return im.resize((max(1,round(q[1]*k)),max(1,round(q[2]*k))),Image.LANCZOS).convert('RGBA')
 # premium: se mueven y cuestan CARA monedas. Solo se pueden comprar las de VENTA; las demás viajan con el juego pero no salen en la tienda
 CARA=4;VENTA=['kraken']
-FX={'kraken':'lluvia','midas':'oro','titanes':'chispa','ventisca':'nieve','maldito':'hojas','alien':'luz','fenixg':'ascuas','inframundo':'almas','unicornios':'estrellas','ajedrez':'oro','vacio':'chispav'}
+FX={'kraken':'lluvia','midas':'oro','titanes':'chispa','ventisca':'nieve','maldito':'hojas','alien':'luz','fenixg':'ascuas','inframundo':'almas','unicornios':'estrellas','ajedrez':'oro','vacio':'chispav','lunalobo':'chispa','mechas2':'chispa','voraces':'luz','ballena':'nieve','megalodon':'burbujas','avispas':'oro','desayuno':'cereales'}
 def cambia(a,b):
     c=ImageChops.difference(a,b).split();return ImageChops.lighter(ImageChops.lighter(c[0],c[1]),ImageChops.lighter(c[2],c[3])).point(lambda v:255 if v>8 else 0).getbbox()
 def tira(d,s,n,F,k,quieta=None):
@@ -53,7 +53,7 @@ for d in sorted(T.iterdir()):
         else:e=r
     L.save(P/f'{s}.webp',quality=82,method=6)
     if not pa:M=next(v[1] for v in ims if v[0][0]=='m_0');M.save(P/f'{s}-m.webp',quality=82,method=6)
-    else:f={**f,'p':CARA,**({} if s in VENTA else {'no':1}),'fx':FX[s],'gk':pa['g'],'an':an,'o':o}  # su muestra (-m quieta, -v en movimiento) sale de la galería
+    else:f={**f,'p':CARA,**({} if s in VENTA else {'no':1}),'fx':FX[s],'gk':pa['g'],'an':an,'o':o}  # su muestra (-m quieta, -v en movimiento) sale de la galería y tiene que estar ya en public/skins
     f['n'],f['d']=DES[s];S[s]={**f,'u':u,'c':c,'b':b,'k':e};tot+=(P/f'{s}.webp').stat().st_size
     print(s,L.size,(P/f'{s}.webp').stat().st_size//1024,(P/f'{s}-m.webp').stat().st_size//1024)
 F.write_text('/* Medidas de las láminas de las skins, generado por herramientas/skins/empaqueta.py. u tropas, c ciudades por nivel, b bosques, k edificio: [x, y, ancho, alto, pie x, pie y] */\nwindow.TRI_SKINS='+json.dumps(S,ensure_ascii=False,separators=(',',':'))+';\n')

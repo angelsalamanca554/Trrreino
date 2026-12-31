@@ -186,5 +186,33 @@
  "vacio": [
   "Agujero negro",
   "Lo que queda alrededor de un agujero negro: anillos de luz y rocas flotando."
+ ],
+ "lunalobo": [
+  "La manada de la luna",
+  "Hombres lobo que viven en una cabeza de lobo gigante, bajo la luna llena."
+ ],
+ "mechas2": [
+  "Mechas de asalto",
+  "Robots de combate pilotados, con espadas de plasma y cañones."
+ ],
+ "voraces": [
+  "Jardín voraz",
+  "Plantas carnívoras con colores venenosos que han tomado el pantano."
+ ],
+ "ballena": [
+  "La ballena del cielo",
+  "Un pueblo que vive a lomos de una ballena voladora."
+ ],
+ "megalodon": [
+  "Megalodón",
+  "El tiburón más grande que ha existido, con armadura."
+ ],
+ "avispas": [
+  "La reina avispa",
+  "Las avispas echan a las abejas y se quedan con el panal."
+ ],
+ "desayuno": [
+  "Desayuno en guerra",
+  "Un desayuno que ha perdido la cabeza, con una tostadora loca al mando."
  ]
 }
