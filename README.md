@@ -12,7 +12,11 @@ Juego web de estrategia por turnos para dos o tres jugadores, en el móvil (Andr
 - `netlify/lib/perfiles.mjs`: los perfiles. Nombre y contraseña (cifrada con scrypt), monedas, tribus compradas e historial. Al acabar una sala, el servidor repite la partida con las reglas del juego para comprobar quién ha ganado. Arriba del todo están las monedas iniciales, el precio de cada tribu y el premio.
 - `public/skins/`: las láminas de las 36 skins, dos por tribu. Cada una se descarga solo cuando alguien la lleva o la mira en la tienda. Cambian el dibujo y nada más; cuestan una moneda y hay que tener antes su tribu.
 - `herramientas/skins/`: su generador. `node gen.cjs [skin]` dibuja y `python3 empaqueta.py` junta las láminas y escribe las medidas y la lista del servidor.
+- `public/guia/`: la guía de tribus que se abre desde el juego, en láminas y en PDF. La rehace `python3 herramientas/guia/publica.py` con los números de `engine.js`.
+- `herramientas/equilibrio/`: simulaciones. `ritmo.cjs` compara lo que crecen las tribus con unas tribus de reglas normales de Polytopia y `victorias.cjs` cuenta cuánto gana cada una.
 - `herramientas/tropas/`: el generador de las tropas talladas (bloques en 3D dibujados a imagen).
+
+Las reglas llevan versión (`G.VERSION`): una partida empezada con la 3, la 4 o la 5 se sigue jugando con las suyas.
 
 El juego es determinista: por la red solo viajan las jugadas, y cada móvil calcula el mismo resultado.
 
