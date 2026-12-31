@@ -2,15 +2,16 @@
 import { randomBytes, scryptSync, timingSafeEqual, createHash } from 'node:crypto';
 import '../../src/engine.js';
 import '../../src/ai.js';
+import { SKINS } from './skins.mjs';
 const G = globalThis.TRI, AI = globalThis.TRI_AI;
-export const INICIO = 2, PRECIO = 1, PREMIO = 2; // monedas al empezar, lo que cuesta una tribu y lo que da una victoria
+export const INICIO = 2, PRECIO = 1, PREMIO = 2; // monedas al empezar, lo que cuesta una tribu o una skin y lo que da una victoria
 const err = (error, status = 400) => ({ status, body: { error } });
 export const slug = n => String(n || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const hash = (c, sal) => scryptSync(String(c), sal, 32).toString('hex'), sha = t => createHash('sha256').update(t).digest('hex');
 const igual = (a, b) => { const x = Buffer.from(a), y = Buffer.from(b); return x.length === y.length && timingSafeEqual(x, y); };
 const clave = id => 'perfil/' + id;
 /* lo que ve el propio jugador; la contraseña y las sesiones no salen nunca */
-const vista = p => ({ n: p.n, m: p.m, t: p.t, j: p.j, g: p.g, vs: p.vs, ult: p.ult });
+const vista = p => ({ n: p.n, m: p.m, t: p.t, k: p.k || [], j: p.j, g: p.g, vs: p.vs, ult: p.ult });
 /* cambia un perfil sin pisar otro cambio simultáneo; f devuelve un error, o false para no guardar */
 async function cambia(store, id, f) { for (let i = 0; i < 6; i++) { const r = await store.getWithMetadata(clave(id), { type: 'json' }); if (!r) return { error: err('Ese perfil no existe', 404) }; const p = r.data, e = f(p); if (e && e.status) return { error: e }; if (e === false) return { p }; const w = await store.setJSON(clave(id), p, { onlyIfMatch: r.etag }); if (!w || w.modified !== false) return { p }; await new Promise(k => setTimeout(k, 40 + Math.random() * 120)); } return { error: err('Prueba otra vez', 409) }; }
 /* perfil al que pertenece una sesión */
@@ -24,13 +25,18 @@ const apunta = (p, id, x) => { if (p.ids.includes(id)) return false; p.ids = [id
 export function repite(meta, seats, turns) { const u = [], cfg = { ...meta, players: [0, 1, 2].map(k => { let t = seats[k].tribe; if (!G.TRIBES[t] || u.includes(t)) { const L = G.TRIBE_KEYS.filter(q => ![0, 1, 2].some(z => seats[z].tribe === q) && !u.includes(q)); t = L[Math.abs(meta.seed | 0) % L.length]; } u.push(t); return { name: String(seats[k].name).slice(0, 14), tribe: t, bot: !!seats[k].bot }; }) };
   const s = G.create(cfg); let n = 0, tope = 0; while (!s.over && tope++ < 3000) { if (s.players[s.cur].bot) { AI.turn(s); continue; } const v = turns[n++]; if (!v || !Array.isArray(v.a)) return null; for (const a of v.a) { if (s.over) break; G.apply(s, a, []); } } return s.over ? { w: s.over.w, tribus: u } : null; }
 
+/* la skin con la que se sienta alguien: solo si es suya y es de la tribu que lleva */
+export const skinDe = (p, tribu, k) => typeof k === 'string' && (p.k || []).includes(k) && SKINS[k] === tribu ? k : '';
+
 export async function perfiles(op, b, store, sala) {
   if (op === 'crear') { const n = String(b.n || '').trim().replace(/\s+/g, ' ').slice(0, 14), id = slug(n), c = String(b.c || ''); if (id.length < 2 || id.length > 20) return err('El nombre necesita al menos 2 letras o números'); if (c.length < 4 || c.length > 100) return err('La contraseña necesita al menos 4 caracteres');
-    const sal = randomBytes(16).toString('hex'), p = { n, sal, h: hash(c, sal), s: [], m: INICIO, t: [], j: 0, g: 0, vs: {}, ult: [], ids: [], mal: 0, hasta: 0 }, s = sesion(p), r = await store.setJSON(clave(id), p, { onlyIfNew: true }); if (r && r.modified === false) return err('Ese nombre ya está cogido. Si es tuyo, entra con tu contraseña.', 409); return { body: { tk: id + '.' + s, ...vista(p) } }; }
+    const sal = randomBytes(16).toString('hex'), p = { n, sal, h: hash(c, sal), s: [], m: INICIO, t: [], k: [], j: 0, g: 0, vs: {}, ult: [], ids: [], mal: 0, hasta: 0 }, s = sesion(p), r = await store.setJSON(clave(id), p, { onlyIfNew: true }); if (r && r.modified === false) return err('Ese nombre ya está cogido. Si es tuyo, entra con tu contraseña.', 409); return { body: { tk: id + '.' + s, ...vista(p) } }; }
   if (op === 'entrar') { const id = slug(b.n); if (!id) return err('Escribe tu nombre'); let s = null, falla = null; const r = await cambia(store, id, p => { falla = null; if (p.hasta > Date.now()) return err('Demasiados intentos. Espera unos minutos.', 429); if (!igual(p.h, hash(b.c, p.sal))) { falla = err('La contraseña no es correcta', 401); if (++p.mal >= 8) { p.mal = 0; p.hasta = Date.now() + 300000; } return; } p.mal = 0; s = sesion(p); }); if (r.error) return r.error; return falla || { body: { tk: id + '.' + s, ...vista(r.p) } }; }
   const q = await quien(store, b.tk); if (!q) return err('Vuelve a entrar en tu perfil', 401);
   if (op === 'yo') return { body: vista(q.p) };
   if (op === 'salir') { const h = sha(String(b.tk).split('.')[1]); await cambia(store, q.id, p => { p.s = p.s.filter(x => x !== h); }); return { body: { ok: true } }; }
+  /* una skin: hace falta tener ya su tribu. Los perfiles antiguos no traen la lista k */
+  if (op === 'compra' && b.k !== undefined) { const k = String(b.k); if (!Object.hasOwn(SKINS, k)) return err('Esa skin no existe'); const r = await cambia(store, q.id, p => { p.k = p.k || []; if (p.k.includes(k)) return false; if (!p.t.includes(SKINS[k])) return err('Primero necesitas la tribu de esa skin', 403); if (p.m < PRECIO) return err('No tienes monedas. Gana una partida para conseguir más.', 402); p.m -= PRECIO; p.k.push(k); }); return r.error || { body: vista(r.p) }; }
   if (op === 'compra') { if (!Object.hasOwn(G.TRIBES, String(b.t))) return err('Esa tribu no existe'); const r = await cambia(store, q.id, p => { if (p.t.includes(b.t)) return false; if (p.m < PRECIO) return err('No tienes monedas. Gana una partida para conseguir más.', 402); p.m -= PRECIO; p.t.push(b.t); }); return r.error || { body: vista(r.p) }; }
   if (op === 'fin' && b.code) { const code = String(b.code); if (!/^[A-Z0-9]{5}$/.test(code)) return err('Sala no válida'); const { meta, seats, turns } = await sala(code); if (!meta || ![0, 1, 2].every(i => seats[i])) return err('Esa sala no existe', 404); if (![0, 1, 2].some(i => seats[i].p === q.id)) return { body: { ...vista(q.p), cuenta: false } };
     let f = await store.get(code + '/fin', { type: 'json' }); if (!f) { f = repite(meta, seats, turns); if (!f) return err('La partida no ha terminado todavía', 409); f.f = Date.now(); await store.setJSON(code + '/fin', f, { onlyIfNew: true }); }

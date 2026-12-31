@@ -1,6 +1,6 @@
 // Salas de Trirreino. Cada dato se escribe una sola vez: sala, sitios y turnos.
 import { getStore } from '@netlify/blobs';
-import { perfiles, quien } from '../lib/perfiles.mjs';
+import { perfiles, quien, skinDe } from '../lib/perfiles.mjs';
 export const config = { path: ['/api/*'] };
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 /* todo lo de una sala: ajustes, sitios y turnos */
@@ -22,7 +22,7 @@ export async function handle(req, store) {
   if (key !== 'meta' && !(await store.get(code + '/meta', { type: 'json' }))) return json({ error: 'esa sala no existe' }, 404);
   /* cada sitio va a nombre de un perfil, con una tribu suya (o prestada si le han quitado todas) */
   if (key.startsWith('seat-')) { if (v.bot) v = { name: String(v.name).slice(0, 14), tribe: String(v.tribe), bot: true }; else { const q = await quien(store, v.tk); if (!q) return json({ error: 'Entra en tu perfil para jugar online' }, 401); const { seats } = await lee(store, code), cogidas = Object.values(seats).map(x => x.tribe); if (Object.values(seats).some(x => x.p === q.id)) return json({ error: 'Ya tienes un sitio en esta sala' }, 409);
-      if (!q.p.t.includes(v.tribe) && q.p.t.some(t => !cogidas.includes(t))) return json({ error: 'Todavía no tienes esa tribu' }, 403); v = { name: q.p.n, tribe: String(v.tribe), p: q.id }; } }
+      if (!q.p.t.includes(v.tribe) && q.p.t.some(t => !cogidas.includes(t))) return json({ error: 'Todavía no tienes esa tribu' }, 403); { const skin = skinDe(q.p, String(v.tribe), v.skin); v = { name: q.p.n, tribe: String(v.tribe), p: q.id, ...(skin ? { skin } : {}) }; } } }
   const r = await store.setJSON(code + '/' + key, v, { onlyIfNew: true });
   if (r && r.modified === false) { const old = await store.get(code + '/' + key, { type: 'json' }); return json({ ok: false, igual: JSON.stringify(old) === JSON.stringify(v) }, 409); }
   return json({ ok: true });

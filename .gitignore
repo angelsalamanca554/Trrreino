@@ -1,2 +1,4 @@
 node_modules
 .netlify
+herramientas/skins/tmp
+__pycache__
