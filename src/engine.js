@@ -3,7 +3,7 @@
 (function (root) {
 'use strict';
 const G = {};
-G.VERSION = 7;
+G.VERSION = 8;
 /* las partidas empezadas con versiones anteriores, desde la 3, siguen valiendo y se juegan con sus reglas (s.v) */
 G.vale = v => v >= 3 && v <= G.VERSION;
 G.ENC = [9, 11]; // ★ por encontrar a la primera y a la segunda tribu rival, en partidas anteriores a la versión 7
@@ -440,7 +440,7 @@ function makeSquare(s) {
     if (s.v > 5) { const op = shuffle(s, cells.filter(c => cd(c, O) > 1 && e[K(...c)] !== 'agua' && e[K(...c)] !== 'monte' && mine.every(m => cd(m, c) > 1 || (cd(m, c) === 1 && cd(c, O) > 2)) && [0, 1, 2].every(p => !vil[at(p, c)] && tp.d(at(p, c), id(mid, st)) > 2))); if (!op.length) continue; const v = premio(s); [0, 1, 2].forEach(p => { const t = at(p, op[0]); vil[t] = v; terr[t] = 'campo'; res[t] = ''; }); }
     // islotes decorativos en el mar de abajo
     const iy = st + h + 1, ix = Math.max(1, Math.floor((mid - h - 1) / 2)); [[0, 0, 'bosque'], [1, 0, 'monte'], [0, 1, 'campo'], [1, 1, rnd(s) < .5 ? 'bosque' : 'agua']].forEach(q => both(id(ix + q[0], iy + q[1]), q[2]));
-    for (let t = 0; t < tp.T; t++) if (terr[t] === 'agua' && t % N <= mid && !res[t] && sites.some(x => tp.d(x, t) === 1) && rnd(s) < .25) res[t] = res[mir(t)] = 'pez';
+    for (let t = 0; t < tp.T; t++) if (terr[t] === 'agua' && t % N <= mid && !res[t] && sites.some(x => tp.d(x, t) === 1) && rnd(s) < .25) { if (s.v < 8) res[t] = res[mir(t)] = 'pez'; else for (const x of [t, mir(t)]) if (terr[x] === 'agua' && !res[x]) res[x] = 'pez'; }
     const walk = a => { const m = {[a]: 0}, q = [a]; for (let i = 0; i < q.length; i++) for (const n of tp.nbr[q[i]]) if (m[n] === undefined && (terr[n] === 'campo' || terr[n] === 'bosque')) { m[n] = m[q[i]] + 1; q.push(n); } return m; };
     const wA = walk(caps[0]), wB = walk(caps[1]); if (!sites.every(x => wA[x] !== undefined)) continue; const D = [wA[caps[1]], wA[caps[2]], wB[caps[2]]]; if (Math.max(...D) - Math.min(...D) > 1) continue;
     const wC = walk(caps[2]), W = [wA, wB, wC].map((w, p) => mine.reduce((n, c) => n + w[at(p, c)], 0)); if (Math.max(...W) - Math.min(...W) > 1) continue;
@@ -482,6 +482,7 @@ function makeDuel(s) {
       put(res, t, e === 'campo' ? (r < .33 * k ? 'fruta' : r < .66 * k ? 'cultivo' : '') : e === 'bosque' ? (r < .5 * k ? 'animal' : '')
         : e === 'monte' ? (r < .75 * k ? 'metal' : '') : (r < .55 * k ? 'pez' : '')); }
     // una ruina en el centro, a disputar, y otra en cada lado
+    if (s.v > 7) terr[center] = 'campo'; // un lago podía taparla
     vil[center] = premio(s); res[center] = '';
     for (const t of shuffle(s, mitad)) if (!vil[t] && sites.every(x => tp.d(t, x) > 1) && tp.d(t, center) > 2 && terr[t] !== 'agua') { put(vil, t, premio(s)); put(res, t, ''); break; }
     const seen = new Set([cap]), q = [cap];
@@ -540,7 +541,7 @@ const es = (s, p, k) => p >= 0 && s.players[p].tribe === k;
 const moja = G.moja = (s, t, p) => isWater(s, t) || (s.cub[t] === 'marisma' && es(s, p, 'abisal'));
 const nada = G.nada = (s, u) => U[u.k].swim || (es(s, u.o, 'abisal') && !U[u.k].boat && !U[u.k].fly);
 G.movOf = (s, u) => { const d = U[u.k]; return d.m + (es(s, u.o, 'escarcha') && s.cub[u.t] === 'hielo' ? d.glide || 1 : 0) + (es(s, u.o, 'abisal') && !d.boat && moja(s, u.t, u.o) ? 1 : 0); };
-G.atkOf = (u, s) => U[u.k].a + .4 * (u.gr || 0) + (s && s.v < 6 ? EC5 : NX).calor * (u.ht || 0);
+G.atkOf = (u, s) => s && s.v > 7 && U[u.k].boat ? U[u.k].a : U[u.k].a + .4 * (u.gr || 0) + (s && s.v < 6 ? EC5 : NX).calor * (u.ht || 0);
 G.hielos = s => s.cub.reduce((n, x) => n + (x === 'hielo'), 0);
 const tiene = (s, p, k) => { for (let t = 0; t < s.imp.length; t++) if (s.imp[t] === k && ownerOf(s, t) === p) return true; return false; };
 const cuantos = (s, p, k) => { let n = 0; for (let t = 0; t < s.imp.length; t++) if (s.imp[t] === k && ownerOf(s, t) === p) n++; return n; };
@@ -563,6 +564,7 @@ G.cityParts = function (s, c) {
   if (tr === 'duna') add('caravana', G.caravana(s, c));
   if (tr === 'calaca' && s.v < 6 && e && e.o === p) add('verbena', 1);
   if (tr === 'aurea' && c.con && s.v < 6) add('tributo', tiene(s, p, 'foro') ? 2 : 1);
+  if (s.v > 7 && c.pop < 0) add('hueco', -Math.min(-c.pop, Object.values(o).reduce((a, x) => a + x, 0))); // con población negativa la ciudad da 1 ★ menos por cada punto, sin bajar de 0
   return o; };
 function perlas(s, p, t) { return Math.min(ec(s).perlaT, Math.floor((adjCount(s, p, t, 'arrecife') + ec(s).perla0) / 2)); }
 function animales(s, t) { return Math.min(ec(s).animal, G.topo(s.N).nbr[t].filter(x => s.res[x] === 'animal').length); }
@@ -610,6 +612,8 @@ G.gain = function (s, p, t, k) { const b = B[k], P = s.players[p], tr = P.tribe;
   if (b.mk) inc = marketLvl(s, t); if (k === 'puerto' && tr === 'marea') { if (s.v < 6) inc = G.cityParts(s, s.cities[s.own[t]]).puertos ? 0 : 1; else { const o = G.extras(s, p).puertos || 0; s.imp[t] = k; inc = (G.extras(s, p).puertos || 0) - o; s.imp[t] = ''; } } if (b.tem && tr === 'cefira') inc = 1; if (k === 'perlera') inc = perlas(s, p, t); if (k === 'claro') inc = animales(s, t);
   if (k === 'celda' || k === 'jalea') { const o = G.miel(s, p); s.imp[t] = k; inc = G.miel(s, p) - o; s.imp[t] = ''; } if (k === 'prisma' || k === 'faro') { const o = G.rayos(s, p).length; s.imp[t] = k; inc = Math.max(0, G.rayos(s, p).length - o); s.imp[t] = ''; } if (k === 'teatro') inc = 1; if (k === 'caravasar') inc = Math.ceil(G.citiesOf(s, p).filter(c => G.caravana(s, c)).length / ec(s).caravasar);
   if (k === 'foro') { const n = G.citiesOf(s, p).filter(c => c.con).length; inc = s.v < 6 ? n : n - Math.ceil(n / NX.tributo); } if (k === 'arena') inc = Math.min(ec(s).arenaT, Math.floor(P.kills / ec(s).arena)); if (k === 'osario') inc = Math.min(ec(s).osarioT, Math.floor(P.sac / ec(s).osario)); if (k === 'glaciar') inc = Math.min(ec(s).hieloT, Math.floor(G.hielos(s) / ec(s).hielo)); return {pop, inc}; };
+/* población que se va al demoler lo que hay en una casilla */
+G.pierde = (s, t) => { const b = B[s.imp[t]]; return !b || b.mk ? 0 : b.adj || b.crece ? s.lvl[t] : b.pop || 0; };
 G.adjCount = adjCount;
 /* hazañas de los monumentos: [llevas, meta]. P.haz guarda las conseguidas y P.mon los monumentos ya puestos */
 G.MONS = Object.keys(B).filter(k => B[k].mon);
@@ -730,25 +734,29 @@ function kill(s, u, by) { if (by !== undefined && by >= 0 && by !== u.o) { const
     if (V.tribe === 'confite' || V.tribe === 'panal') { const K = s.units.find(x => x.id === ATACA); if (K && K.o === by && K !== u && tp.d(K.t, u.t) <= 1) { if (V.tribe === 'confite') { K.rt = 1; if (EV) EV.push({x: 'empacho', t: K.t}); } else if (K.hp > 1) { const n = Math.min(NX.aguijon, K.hp - 1); K.hp -= n; if (EV) EV.push({x: 'aguijon', t: K.t, n}); } } }
     if (U[u.k].migas) { s.units = s.units.filter(x => x !== u); let n = U[u.k].migas; for (const x of tp.nbr[u.t]) if (n && !unitAt(s, x) && !isWater(s, x) && !cityAt(s, x) && !s.vil[x] && s.terr[x] !== 'monte') { const g = spawn(s, u.o, 'galleta', x, -1); if (EV) EV.push({x: 'nace', t: x, u: g.id}); n--; } } } s.units = s.units.filter(x => x !== u); s.players[u.o].lost++; if (by !== undefined && by >= 0 && by !== u.o) { const K = s.players[by]; K.kills++;
     if (K.tribe === 'colmillo') { const n = (s.v > 5 ? Math.max(1, Math.floor(valor(u) / 2)) : Math.ceil(valor(u) / 2)) + Math.min(3, cuantos(s, by, 'totem')); K.stars += n; if (EV) EV.push({x: 'botin', t: u.t, n}); } }
-  if (u.pz && !agua0(s, u.t) && !cityAt(s, u.t) && !s.vil[u.t] && !s.imp[u.t] && s.players.some((q, i) => q.tribe === 'cienaga' && q.alive && i !== u.o)) { s.cub[u.t] = 'cieno'; if (s.terr[u.t] === 'campo') s.res[u.t] = 'seta'; if (EV) EV.push({x: 'brota', t: u.t}); } }
+  if (u.pz && !agua0(s, u.t) && !cityAt(s, u.t) && !s.vil[u.t] && !s.imp[u.t] && s.players.some((q, i) => q.tribe === 'cienaga' && q.alive && i !== u.o)) { s.cub[u.t] = 'cieno'; if (s.terr[u.t] === 'campo' && (s.v < 8 || !s.res[u.t])) s.res[u.t] = 'seta'; if (EV) EV.push({x: 'brota', t: u.t}); } }
 /* congela la casilla y las de alrededor */
 const helable = G.helable = (s, t, p) => s.cub[t] !== 'hielo' && s.terr[t] !== 'monte' && !cityAt(s, t) && !s.vil[t] && !(s.imp[t] && ownerOf(s, t) !== p) && !(s.terr[t] === 'mar' && !has(s, p, 'navegacion'));
 function congelaSuelo(s, u) { const o = []; for (const t of [u.t, ...G.topo(s.N).nbr[u.t]]) { if (!helable(s, t, u.o)) continue; const y = unitAt(s, t); if (y && U[y.k].boat) continue; if (s.res[t] === 'seta') s.res[t] = ''; s.cub[t] = 'hielo'; o.push(t); } if (o.length && EV) EV.push({x: 'hiela', t: u.t, ts: o}); }
 const envenena = (s, v, ev) => { if (!v.pz && !es(s, v.o, 'cienaga')) { v.pz = 1; ev.push({x: 'veneno', t: v.t}); } };
 const congela = (s, v, ev) => { if (!v.fz && !v.im) { v.fz = 1; ev.push({x: 'congela', t: v.t}); } };
 /* lo que pasa al terminar en una casilla */
-function pisa(s, u, ev) { const d = U[u.k], t = u.t, c = s.cub[t]; if (!d.fly) { if (c === 'cieno' && !agua0(s, t) && !d.jump) envenena(s, u, ev); if (c === 'hielo' && !agua0(s, t) && !es(s, u.o, 'escarcha') && !(s.imp[t] && ownerOf(s, t) !== u.o)) { s.cub[t] = ''; ev.push({x: 'derrite', t}); } }
+function pisa(s, u, ev) { const d = U[u.k], t = u.t, c = s.cub[t]; if (!d.fly) { if (c === 'cieno' && !agua0(s, t) && !d.jump) envenena(s, u, ev); if (c === 'hielo' && !agua0(s, t) && !es(s, u.o, 'escarcha') && !(s.imp[t] && (s.v > 7 || ownerOf(s, t) !== u.o))) { s.cub[t] = ''; ev.push({x: 'derrite', t}); } }
   if (d.flood && s.terr[t] === 'campo' && !s.imp[t] && !cityAt(s, t) && !s.vil[t] && !s.road[t] && c !== 'marisma') { s.cub[t] = 'marisma'; s.res[t] = ''; ev.push({x: 'inunda', t}); }
   if (d.hiela) congelaSuelo(s, u); }
 /* desplaza a v una casilla: lejos del atacante, o hacia él */
 function mueveForzado(s, u, v, tira, ev) { if (U[v.k].sup) return; const tp = G.topo(s.N), d0 = tp.d(u.t, v.t), op = tp.nbr[v.t].filter(t => !unitAt(s, t) && !s.vil[t] && !(cityAt(s, t) && cityAt(s, t).o !== v.o) && (U[v.k].fly || (U[v.k].boat ? isWater(s, t) : !isWater(s, t) || nada(s, v))) && (suelo(s, t) !== 'monte' || U[v.k].fly) && (tira ? tp.d(u.t, t) < d0 : tp.d(u.t, t) > d0)); if (!op.length) return;
   const N = s.N, xy = t => [t % N, Math.floor(t / N)], a = xy(u.t), b = xy(v.t), k = tira ? -1 : 1, g = [b[0] + k * Math.sign(b[0] - a[0]), b[1] + k * Math.sign(b[1] - a[1])]; op.sort((p, q) => { const P = xy(p), Q = xy(q); return (Math.abs(P[0] - g[0]) + Math.abs(P[1] - g[1])) - (Math.abs(Q[0] - g[0]) + Math.abs(Q[1] - g[1])) || p - q; });
-  const from = v.t; place(s, v, op[0]); ev.push({x: 'empuja', u: v.id, path: [from, op[0]], tira: tira ? 1 : 0}); pisa(s, v, ev); }
+  const from = v.t; if (s.v > 7) v.bur = 0; place(s, v, op[0]); ev.push({x: 'empuja', u: v.id, path: [from, op[0]], tira: tira ? 1 : 0}); pisa(s, v, ev); }
 function place(s, u, t) { u.t = t; see(s, u.o, t, Math.max(U[u.k].vis || 1, s.terr[t] === 'monte' && !U[u.k].boat ? (es(s, u.o, 'cefira') ? 3 : 2) : 1)); }
 function land(s, u, t) { // ajusta el tipo según agua o tierra
   const d = U[u.k];
   if (isWater(s, t) && !d.boat && !d.fly && !nada(s, u)) { u.car = u.k; u.k = d.sup ? 'coloso' : 'balsa'; }
   else if (!moja(s, t, u.o) && d.boat) { u.k = u.car; delete u.car; return true; } return false; }
+/* al cambiar de bando, una tropa que nadaba o iba en marisma se embarca o vuelve a tierra */
+function aflote(s, u) { const d = U[u.k]; if (d.boat) { if (!moja(s, u.t, u.o)) { u.k = u.car; delete u.car; } } else if (isWater(s, u.t) && !d.fly && !nada(s, u)) { u.car = u.k; u.k = d.sup ? 'coloso' : 'balsa'; } }
+/* vuelve a contar los edificios que suman por sus vecinos: al cambiar una casilla de dueño, ganan o pierden población */
+function ajusta(s) { for (let t = 0; t < s.imp.length; t++) { const b = s.imp[t] && B[s.imp[t]]; if (!b || !b.adj || s.own[t] < 0) continue; const c = s.cities[s.own[t]], q = s.lvl[t], z = nivAdj(s, c.o, t, b); if (z === q) continue; s.lvl[t] = z; if (z > q) addPop(s, c, z - q); else c.pop -= q - z; } }
 function pushAway(s, u) { const tp = G.topo(s.N), f = r => tp.rings[u.t][r].find(t => !unitAt(s, t) && !isWater(s, t) && !s.vil[t] && !cityAt(s, t) && (s.terr[t] !== 'monte' || has(s, u.o, 'escalada')));
   const t = f(1) !== undefined ? f(1) : f(2); if (t === undefined) kill(s, u); else place(s, u, t); }
 function connect(s, p) { // ciudades unidas a la capital por caminos o puertos
@@ -773,7 +781,9 @@ G.puestos = s => { const caida = i => s.log.findIndex(x => x.x === 'fin' && x.p 
 /* monedas según el puesto (1, 2, 3): entre tres personas 2-1-0, uno contra uno 2-0 y contra bots solo 1 por ganar */
 G.PREMIOS = {tres: [2, 1, 0], duelo: [2, 0], bots: [1, 0, 0]}; G.monedas = (puesto, np, bots) => G.PREMIOS[bots ? 'bots' : np === 2 ? 'duelo' : 'tres'][puesto - 1] || 0;
 function checkWin(s) { const al = s.players.map((p, i) => i).filter(i => s.players[i].alive); if (al.length === 1) s.over = {w: al[0], why: 'conquista'}; }
-function takeCity(s, c, u) { const old = c.o, p = u.o; for (const x of s.units) if (x.home === c.id) x.home = -1; c.o = p; c.pend = []; c.con = 0; c.riot = 0; u.home = c.id; if (es(s, p, 'colmillo')) s.players[p].stars += ec(s).toma; see(s, p, c.t, 2); s.log.push({x: 'toma', p, q: old, c: c.id}); connect(s, old); connect(s, p); checkDead(s, old); checkWin(s); }
+function takeCity(s, c, u) { const old = c.o, p = u.o; for (const x of s.units) if (x.home === c.id) x.home = -1;
+  if (s.v > 7) { const cap = s.cities.find(x => x.cap === old && x.o === old); if (cap) for (const x of G.citiesOf(s, old)) if (x.con && (x === c || c === cap)) { x.con = 0; x.pop--; cap.pop--; } } // la unión con la capital se rompe y las dos pierden lo que ganaron
+  c.o = p; c.pend = []; c.con = 0; c.riot = 0; u.home = c.id; if (es(s, p, 'colmillo')) s.players[p].stars += ec(s).toma; see(s, p, c.t, 2); s.log.push({x: 'toma', p, q: old, c: c.id}); if (s.v > 7) ajusta(s); connect(s, old); connect(s, p); checkDead(s, old); checkWin(s); }
 function sweep(s, u) { // casilla de recursos que un edificio borra
 }
 
@@ -797,7 +807,7 @@ function aplica(s, act, ev) {
   if (k === 'B') { const d = own(B, b) && B[b]; if (!d) return 'No existe'; const w = G.buildCheck(s, p, a, b); if (w !== '') return w || 'No se puede aquí'; P.stars -= G.buildCost(s, p, b); const c = s.own[a] >= 0 ? s.cities[s.own[a]] : null;
     const hornea = q => { if (despensa(s, p, q)) { const n = tiene(s, p, 'obrador') ? ec(s).pastelO : ec(s).pastel; P.stars += n; ev.push({x: 'pastel', t: a, n}); } };
     if (d.road) { s.road[a] = 1; connect(s, p); }
-    else if (d.dem) { const o = s.imp[a], bo = B[o]; let n = bo.pop || 0; if (bo.adj || bo.crece) n = s.lvl[a] * 1; if (bo.mk) n = 0; c.pop -= n; s.imp[a] = ''; s.lvl[a] = 0;
+    else if (d.dem) { const o = s.imp[a], bo = B[o]; const n = G.pierde(s, a); c.pop -= n; s.imp[a] = ''; s.lvl[a] = 0;
       for (const y of ADJ) if (cuenta(B[y], o)) for (const x of tp.nbr[a]) if (s.imp[x] === y && ownerOf(s, x) === p) { const q = s.lvl[x], z = nivAdj(s, p, x, B[y]); s.lvl[x] = z; s.cities[s.own[x]].pop -= q - z; }
       connect(s, p); }
     else if (d.to) { s.terr[a] = d.to; s.res[a] = d.gives || ''; if (s.cub[a] !== 'hielo') s.cub[a] = ''; }
@@ -819,8 +829,8 @@ function aplica(s, act, ev) {
   if (k === 'A') { if (!G.targets(s, u).includes(b)) return 'No puede atacar ahí'; const d = U[u.k], v = unitAt(s, b), hiddenBy = u.o;
     if (u.k === 'espia') { const c = cityAt(s, b); if (c && c.o !== p) { const st = G.cityIncome(s, c); P.stars += st; c.riot = 1; kill(s, u); let n = Math.min(5, c.l); s.hits[c.o] |= 1 << p;
         for (const x of tp.nbr[b]) if (n > 0 && !unitAt(s, x) && !isWater(s, x) && s.terr[x] !== 'monte' && !cityAt(s, x)) { const g = spawn(s, p, 'daga', x, -1, false); g.home = -1; n--; } ev.push({x: 'revuelta', t: b, n: st}); return ''; } }
-    if (d.boom) { s.hits[v.o] |= 1 << p; const r = G.calc(s, u, v), o = u.t; ev.push({x: 'ataca', u: u.id, k: u.k, o: p, from: o, t: b, dmg: r.dmg, ret: 0, kill: r.kill, vk: v.k, vo: v.o, boom: 1}); area(s, u, o, b, ev, .5, 'explota'); if (d.tox) for (const x of tp.nbr[o]) { const y = unitAt(s, x); if (y && y.o !== p) envenena(s, y, ev); } if (d.bog) for (const x of [o, ...tp.nbr[o]]) if (!agua0(s, x) && s.terr[x] === 'campo' && !s.imp[x] && !cityAt(s, x) && !s.vil[x]) s.cub[x] = 'cieno'; v.hp -= r.dmg; if (r.kill) kill(s, v, p); if (s.units.includes(u)) { s.units = s.units.filter(x => x !== u); P.lost++; } return ''; }
-    if (d.conv) { v.o = p; v.home = -1; v.mv = v.at = 1; u.at = u.mv = 1; s.hits[p] |= 0; see(s, p, v.t, 1); ev.push({x: 'convierte', t: b, from: u.t, o: p}); return ''; }
+    if (d.boom) { s.hits[v.o] |= 1 << p; const r = G.calc(s, u, v), o = u.t; ev.push({x: 'ataca', u: u.id, k: u.k, o: p, from: o, t: b, dmg: r.dmg, ret: 0, kill: r.kill, vk: v.k, vo: v.o, boom: 1}); area(s, u, o, b, ev, .5, 'explota'); if (d.tox) for (const x of tp.nbr[o]) { const y = unitAt(s, x); if (y && y.o !== p) envenena(s, y, ev); } if (d.bog) for (const x of [o, ...tp.nbr[o]]) if (!agua0(s, x) && s.terr[x] === 'campo' && !s.imp[x] && !cityAt(s, x) && !s.vil[x] && !(s.v > 7 && s.cub[x] === 'marisma')) s.cub[x] = 'cieno'; v.hp -= r.dmg; if (r.kill) kill(s, v, p); if (s.units.includes(u)) { s.units = s.units.filter(x => x !== u); P.lost++; } return ''; }
+    if (d.conv) { v.o = p; v.home = -1; v.mv = v.at = 1; if (s.v > 7) { v.bur = 0; aflote(s, v); } u.at = u.mv = 1; s.hits[p] |= 0; see(s, p, v.t, 1); ev.push({x: 'convierte', t: b, from: u.t, o: p}); return ''; }
     const r = G.calc(s, u, v); s.hits[v.o] |= 1 << p; const from = u.t; u.bur = 0; if (P.tribe === 'brasa' && !d.boat) { u.ht = Math.min(3, (u.ht || 0) + 1); u.hq = 1; } v.hp -= r.dmg; u.at = 1; ev.push({x: 'ataca', u: u.id, k: u.k, o: p, from, t: b, dmg: r.dmg, ret: r.ret, kill: r.kill, vk: v.k, vo: v.o, w: v.id, die: !r.kill && r.ret >= u.hp});
     if (G.isPas(s, p, 'vispera') && tp.d(from, b) === 1 && d.r === 1 && !d.boat) { const o = u.hp; u.hp = Math.min(u.mx, u.hp + Math.floor(r.dmg / 2)); if (u.hp > o) ev.push({x: 'drena', from: b, t: from, n: u.hp - o}); }
     if (d.zap || d.quake) area(s, u, from, b, ev, d.zap ? 1 : .5, d.zap ? 'descarga' : 'terremoto');
@@ -831,7 +841,7 @@ function aplica(s, act, ev) {
       if (d.r === 1 && tp.d(from, b) === 1) { const wat = isWater(s, b), e = suelo(s, b); const ok = d.fly || (d.boat ? moja(s, b, p) && (e !== 'mar' || has(s, p, 'navegacion')) : (!wat || nada(s, u)) && (e !== 'monte' || has(s, p, 'escalada')) && (e !== 'mar' || has(s, p, 'navegacion')));
         if (ok) { place(s, u, b); ev.push({x: 'avanza', u: u.id, path: [from, b]}); pisa(s, u, ev); } } }
     else { u.hp -= r.ret; if (u.hp <= 0) { kill(s, u, v.o); v.kl++; } }
-    if (d.esc) u.mv = 0; else if (!d.per || !r.kill) u.mv = 1; return ''; }
+    if (d.esc && !u.ra) u.mv = 0; else if (!d.per || !r.kill) u.mv = 1; return ''; }
   if (k === 'C') { if (!G.canCapture(s, u)) return 'Tiene que empezar el turno aquí'; const v = s.vil[u.t]; u.mv = u.at = 1;
     if (v === 1) { const c = addCity(s, u.t, p, false); u.home = c.id; if (P.tribe === 'colmillo') P.stars += ec(s).toma; connect(s, p); ev.push({x: 'funda', t: u.t}); }
     else if (v) { s.vil[u.t] = 0; const op = v === 4 ? G.TECHS.filter(x => G.canTech(s, p, x)) : []; if (v === 2 || (v === 4 && !op.length)) P.stars += 10; else if (v === 4) { const x = pick(s, op); P.tech.push(x); ev.push({x: 'tech', k: x, gratis: 1}); if (x === 'diplomacia') for (const y of s.cities) if (y.cap >= 0) see(s, p, y.t, 1); if (x === 'caminos') connect(s, p); } else if (v === 5) explora(s, p, u.t); else { const c = s.cities.find(c => c.cap === p && c.o === p) || G.citiesOf(s, p)[0]; addPop(s, c, 3); } ev.push({x: 'ruina', t: u.t, v}); }
@@ -858,7 +868,7 @@ function startTurn(s, p) { const PP = s.players[p], tn = G.topo(s.N), libre = x 
   const N3 = s.turn > 0 && s.turn % 3 === 0; if (N3) for (let t = 0; t < s.imp.length; t++) if (s.imp[t] && ownerOf(s, t) === p) { const b = B[s.imp[t]]; if (b.tem && s.lvl[t] < 5) s.lvl[t]++; if (b.crece && s.lvl[t] < 3) { s.lvl[t]++; addPop(s, s.cities[s.own[t]], 1); } }
   if (s.turn > 0 && s.turn % 4 === 0 && es(s, p, 'selvana')) for (let t = 0; t < s.imp.length; t++) if (s.imp[t] === 'claro' && ownerOf(s, t) === p && animales(s, t) < 3) { const h = G.topo(s.N).nbr[t].find(x => s.terr[x] === 'bosque' && !s.res[x] && !s.imp[x] && !cityAt(s, x) && !s.vil[x] && !unitAt(s, x)); if (h !== undefined) s.res[h] = 'animal'; }
   const mia = s.players.some((q, i) => i !== p && q.alive && q.tribe === 'cienaga' && q.tech.includes('construccion'));
-  for (const u of s.units) if (u.o === p) { u.mv = u.at = 0; delete u.im; if (u.fz) { u.mv = u.at = 1; delete u.fz; u.im = 1; } if (u.rt) { u.mv = 1; delete u.rt; }
+  for (const u of s.units) if (u.o === p) { u.mv = u.at = 0; delete u.im; if (u.fz) { u.mv = u.at = 1; delete u.fz; u.im = 1; } if (s.v > 7) u.ra = 0; if (u.rt) { u.mv = 1; delete u.rt; if (s.v > 7) u.ra = 1; }
     if (u.pz) u.hp = Math.max(1, u.hp - (mia ? 2 : 1)); else if (es(s, p, 'musgo') && u.hp < u.mx && ownerOf(s, u.t) === p) u.hp = Math.min(u.mx, u.hp + 2);
     const d = U[u.k]; if (d.ev) { u.ag = (u.ag || 0) + 1; if (u.ag >= d.ed) { const n = U[d.ev], l = u.mx - u.hp; u.k = d.ev; u.mx = n.hp; u.hp = Math.max(1, n.hp - l); } } }
   if (PP.cola && PP.cola.length) { const c = s.cities.find(c => c.cap === p && c.o === p) || G.citiesOf(s, p)[0]; let n = tiene(s, p, 'panteon') ? 2 : 1; if (c) for (const x of [c.t, ...tn.nbr[c.t]]) { if (!n || !PP.cola.length) break; if (!libre(x) || (cityAt(s, x) && x !== c.t)) continue; const u = spawn(s, p, PP.cola.shift(), x, -1, true); u.hp = Math.ceil(u.mx / 2); u.rv = 1; if (EV) EV.push({x: 'vuelve', t: x, u: u.id}); n--; } } }

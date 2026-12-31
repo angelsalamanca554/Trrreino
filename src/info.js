@@ -140,7 +140,7 @@ I.edif = function (s, p, k, t) { const P = s && s.players[p], tr = P && P.tribe,
     case 'talar': r = {que: 'Quita el bosque, deja un campo y te da 1 ★.', haz: ['Úsalo para hacer sitio a un edificio de campo.', 'Pierdes el sitio de una cabaña y la defensa del bosque.']}; break;
     case 'quemar': r = {que: 'Quita el bosque y deja un campo con cultivo.', haz: [sin('granja') ? 'Tu tribu no tiene granjas: solo te sirve para hacer sitio a un edificio de campo.' : 'Así puedes poner una granja donde te convenga.']}; break;
     case 'plantar': r = {que: 'Convierte un campo en bosque.', haz: [tr === 'selvana' ? 'Planta alrededor de tus claros: ahí aparecerán los animales.' : 'Sirve para poner cabañas o templos del bosque, y para defenderte mejor.']}; break;
-    case 'demoler': r = {que: 'Quita un edificio tuyo. La ciudad pierde la población que daba.', haz: ['No te devuelve lo que costó.']}; break;
+    case 'demoler': r = {que: 'Quita un edificio tuyo. La ciudad pierde la población que daba.', haz: ['No te devuelve lo que costó.', 'Si la ciudad se queda en negativo no baja de nivel, pero da 1 ★ menos por cada punto que le falte.']}; if (s && t >= 0 && s.own[t] >= 0 && G.pierde(s, t)) { const c = s.cities[s.own[t]], q = c.pop - G.pierde(s, t); ahora = `${c.n} pierde ${G.pierde(s, t)} de población y se queda en ${q < 0 ? '−' + -q : q}.`; } break;
     default: r = {que: b.d || '', haz: []}; }
   r.haz = r.haz.filter(Boolean); r.ahora = ahora; r.pob = (b.pop || b.adj || b.crece) ? 1 : 0; return r; };
 /* por qué no se puede sacrificar ahora esta tropa */
