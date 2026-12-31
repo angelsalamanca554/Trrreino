@@ -20,8 +20,8 @@ const suena = (c, b, q) => { const s = c.createBufferSource(), f = c.createGain(
 const arranca = () => { const q = quiere; if (!q || !activa()) return; const c = SON.ctx(); if (!c) return;
   if (cur && cur.t === q.t) { cur.v.gain.setTargetAtTime(NIVEL[q.sitio], c.currentTime, .4); plazo(cur, q.vueltas); return; }
   suelta(.6); carga(c, q.t).then(b => { if (quiere === q && activa() && !cur) suena(c, b, q); }).catch(() => { if (quiere === q) quiere = null; }); };
-/* pon('marea') en el menú; pon('marea', 'juego') al jugar. Si ya está sonando, sigue sin volver a empezar */
-X.pon = (t, sitio, vueltas) => { if (!L[t]) { X.calla(); return; } quiere = {t, sitio: sitio || 'menu', vueltas: vueltas || VUELTAS}; try { arranca(); } catch (e) {} };
+/* pon('marea') en el menú; pon('marea', 'juego', 0, 'corsarios') al jugar con esa skin, que tiene su propia variación. Si ya está sonando, sigue sin volver a empezar */
+X.pon = (t, sitio, vueltas, sk) => { if (sk && L[sk]) t = sk; if (!L[t]) { X.calla(); return; } quiere = {t, sitio: sitio || 'menu', vueltas: vueltas || VUELTAS}; try { arranca(); } catch (e) {} };
 X.calla = d => { quiere = null; try { suelta(d || 1.2); } catch (e) {} };
 X.on = () => on; X.activa = v => { on = v; try { localStorage.setItem('tri.musica', JSON.stringify(v)); } catch (e) {} v ? arranca() : suelta(.3); };
 SON.cambia = v => { try { if (v) arranca(); else { suelta(.15); paraAmb(.15); } } catch (e) {} };
@@ -30,7 +30,9 @@ SON.cambia = v => { try { if (v) arranca(); else { suelta(.15); paraAmb(.15); } 
 const DA = root.TRI_AMB_D || {lechos: {}, sueltos: {}}, A = {
   marea: ['mar', {olas: 3, gaviota: 3, maderas: 2, pajaros: 1}], colmillo: ['hojas', {pajaros: 3, bichos: 2, piedras: 1, olas: 1}], vispera: ['noche', {buho: 3, telas: 1, maderas: 1, olas: 1}], aurea: ['hojas', {pajaros: 4, cencerros: 1, telas: 2, olas: 1}], abaco: ['brisa', {engranajes: 3, pajaros: 2, piedras: 1, olas: 1}], cefira: ['brisa', {campanillas: 3, pajaros: 2, telas: 2, olas: 1}],
   musgo: ['hojas', {gotas: 3, piedras: 2, pajaros: 2, olas: 1}], cienaga: ['noche', {ranas: 4, burbujas: 2, bichos: 2, gotas: 1}], escarcha: ['helado', {hielo: 3, olas: 2, campanillas: 1, destellos: 1}], abisal: ['hondo', {burbujas: 4, ballenas: 2, olas: 1}], selvana: ['hojas', {pajaros: 5, gotas: 1, bichos: 1, buho: 1}], panal: ['hojas', {abejas: 3, pajaros: 3, olas: 1}],
-  brasa: ['fuego', {chispas: 3, lava: 2, piedras: 1, olas: 1}], duna: ['brisa', {cencerros: 3, telas: 1, pajaros: 1, olas: 1, bichos: 1}], calaca: ['noche', {campanillas: 2, bichos: 2, buho: 1, telas: 1, olas: 1}], prisma: ['brisa', {destellos: 4, gotas: 1, pajaros: 1, olas: 1}], confite: ['brisa', {pajaros: 3, burbujas: 2, campanillas: 2, olas: 1}], farandula: ['hojas', {telas: 3, pajaros: 3, campanillas: 1, olas: 1}], campo: ['hojas', {pajaros: 3, olas: 3, gotas: 1}]};
+  brasa: ['fuego', {chispas: 3, lava: 2, piedras: 1, olas: 1}], duna: ['brisa', {cencerros: 3, telas: 1, pajaros: 1, olas: 1, bichos: 1}], calaca: ['noche', {campanillas: 2, bichos: 2, buho: 1, telas: 1, olas: 1}], prisma: ['brisa', {destellos: 4, gotas: 1, pajaros: 1, olas: 1}], confite: ['brisa', {pajaros: 3, burbujas: 2, campanillas: 2, olas: 1}], farandula: ['hojas', {telas: 3, pajaros: 3, campanillas: 1, olas: 1}], campo: ['hojas', {pajaros: 3, olas: 3, gotas: 1}],
+  /* skins a las que no les pega el de su tribu */
+  cosmonautas: ['hondo', {destellos: 3, campanillas: 1}], vacio: ['hondo', {destellos: 3, campanillas: 1}], disco: ['noche', {destellos: 2, telas: 1}], vidriera: ['noche', {campanillas: 3, destellos: 1, telas: 1}], kraken: ['mar', {olas: 4, maderas: 3, gaviota: 1}], moais: ['mar', {olas: 3, pajaros: 2, gaviota: 1, piedras: 1}], pinguinos: ['mar', {olas: 3, hielo: 3, gaviota: 1}], alien: ['noche', {destellos: 2, bichos: 2, telas: 1}], maldito: ['noche', {buho: 3, maderas: 2, bichos: 1}], juguetes: ['brisa', {engranajes: 4, campanillas: 2}], mariposas: ['hojas', {pajaros: 4, gotas: 1, olas: 1}], helados: ['mar', {olas: 3, gaviota: 2, campanillas: 1}]};
 const VL = .15, VS = .2, az = (a, b) => a + Math.random() * (b - a); let amb = true, lugar = null, R = null, reloj = 0;
 try { amb = JSON.parse(localStorage.getItem('tri.ambiente')) !== false; } catch (e) {}
 const trae = (c, n) => fetch('musica/ambiente/' + n + '.mp3' + VER).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(a => new Promise((si, no) => { const q = c.decodeAudioData(a, si, no); if (q && q.catch) q.catch(no); }));
@@ -47,7 +49,7 @@ const vigila = () => { const c = SON.mira(), debe = lugar && amb && SON.on() && 
   if (n > m.aire) { m.v.gain.setTargetAtTime(Math.random() < .35 ? 0 : VL * az(.45, 1), n, 4); m.aire = n + az(14, 28); }
   if (n > m.prox) { suelto(m); m.prox = n + az(6, 17) * lento; } };
 /* empieza la partida (o se sale, con null) */
-X.juego = t => { lugar = t && A[t] ? t : null; clearInterval(reloj); reloj = lugar ? setInterval(() => { try { vigila(); } catch (e) {} }, 1000) : 0; if (L[t]) X.pon(t, 'juego'); else X.calla(); if (!lugar) try { paraAmb(1.2); } catch (e) {} };
+X.juego = (t, sk) => { lugar = sk && A[sk] ? sk : t && A[t] ? t : null; clearInterval(reloj); reloj = lugar ? setInterval(() => { try { vigila(); } catch (e) {} }, 1000) : 0; if (L[t]) X.pon(t, 'juego', 0, sk); else X.calla(); if (!lugar) try { paraAmb(1.2); } catch (e) {} };
 X.amb = () => amb; X.pAmb = v => { amb = v; try { localStorage.setItem('tri.ambiente', JSON.stringify(v)); } catch (e) {} if (!v) paraAmb(.4); };
 X.ambEstado = () => R && {t: R.t, lecho: R.v.gain.value, listos: Object.keys(R.b), ult: R.ult, prox: R.prox - R.c.currentTime};
 X.estado = () => cur && {t: cur.t, quedan: cur.fin - cur.c.currentTime, va: cur.c.currentTime - cur.t0, nivel: cur.v.gain.value * cur.f.gain.value, c: cur.c.state};

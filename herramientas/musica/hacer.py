@@ -4,7 +4,7 @@ import sys, subprocess, pathlib, json, re, time, multiprocessing as mp
 import numpy as np, soundfile as sf
 AQ = pathlib.Path(__file__).resolve().parent; RAIZ = AQ.parent.parent; OUT = RAIZ/'public/musica'; WAV = pathlib.Path('/home/claude/mus/wav'); MARGEN = .35
 def todos():
-    import temas, variaciones; return {**temas.T, **variaciones.T}
+    import temas, variaciones, premium; return {**temas.T, **variaciones.T, **premium.T}
 def uno(k):
     from motor import SR, lufs; T = todos()
     t0 = time.time(); t = T[k](); m, lim = t.mezcla(); WAV.mkdir(parents=True, exist_ok=True); OUT.mkdir(parents=True, exist_ok=True); sf.write(WAV/f'{k}.wav', m.T, SR)
