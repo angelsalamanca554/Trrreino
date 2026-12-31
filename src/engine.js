@@ -770,7 +770,8 @@ function explora(s, p, t) { const tp = G.topo(s.N), ex = s.players[p].ex; for (l
 function checkDead(s, p) { if (p < 0 || !s.players[p].alive || G.citiesOf(s, p).length) return; s.players[p].alive = false; s.units = s.units.filter(u => u.o !== p); s.log.push({x: 'fin', p}); }
 /* orden final: el ganador, los que siguen en pie por puntos y, detrás, los eliminados (cuanto más tarde cayó, mejor puesto) */
 G.puestos = s => { const caida = i => s.log.findIndex(x => x.x === 'fin' && x.p === i), w = s.over ? s.over.w : -1; return s.players.map((p, i) => i).sort((a, b) => (b === w) - (a === w) || s.players[b].alive - s.players[a].alive || (s.players[a].alive ? G.score(s, b) - G.score(s, a) : caida(b) - caida(a)) || a - b); };
-G.PREMIOS = [2, 1, 0]; // monedas para el primero, el segundo y el tercero
+/* monedas según el puesto (1, 2, 3): entre tres personas 2-1-0, uno contra uno 2-0 y contra bots solo 1 por ganar */
+G.PREMIOS = {tres: [2, 1, 0], duelo: [2, 0], bots: [1, 0, 0]}; G.monedas = (puesto, np, bots) => G.PREMIOS[bots ? 'bots' : np === 2 ? 'duelo' : 'tres'][puesto - 1] || 0;
 function checkWin(s) { const al = s.players.map((p, i) => i).filter(i => s.players[i].alive); if (al.length === 1) s.over = {w: al[0], why: 'conquista'}; }
 function takeCity(s, c, u) { const old = c.o, p = u.o; for (const x of s.units) if (x.home === c.id) x.home = -1; c.o = p; c.pend = []; c.con = 0; c.riot = 0; u.home = c.id; if (es(s, p, 'colmillo')) s.players[p].stars += ec(s).toma; see(s, p, c.t, 2); s.log.push({x: 'toma', p, q: old, c: c.id}); connect(s, old); connect(s, p); checkDead(s, old); checkWin(s); }
 function sweep(s, u) { // casilla de recursos que un edificio borra
