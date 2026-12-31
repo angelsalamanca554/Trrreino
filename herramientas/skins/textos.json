@@ -142,5 +142,49 @@
  "magia": [
   "Ilusionistas",
   "Los espectáculos de magia de teatro: chistera, cartas y conejo blanco."
+ ],
+ "kraken": [
+  "Kraken",
+  "El monstruo de las leyendas marineras: un faro que alumbra mientras el kraken lo abraza."
+ ],
+ "midas": [
+  "Rey Midas",
+  "El rey que convertía en oro todo lo que tocaba. Su castillo chorrea oro fundido."
+ ],
+ "titanes": [
+  "Titanes de tormenta",
+  "Gigantes de roca dormidos bajo el musgo que despiertan con los rayos."
+ ],
+ "ventisca": [
+  "Señores de la ventisca",
+  "Los yetis de las montañas más altas, que mandan sobre el hielo."
+ ],
+ "maldito": [
+  "Bosque maldito",
+  "Un bosque que ha cobrado vida y no quiere visitas."
+ ],
+ "alien": [
+  "Invasión alienígena",
+  "Los platillos volantes del cine de ciencia ficción de los años 50."
+ ],
+ "fenixg": [
+  "Fénix de guerra",
+  "El ave que renace de sus cenizas, con garras y escupiendo fuego."
+ ],
+ "inframundo": [
+  "Inframundo",
+  "El reino de los muertos de los mitos, con Cerbero guardando la puerta."
+ ],
+ "unicornios": [
+  "Unicornios",
+  "Unicornios, arcoíris y castillos en las nubes, sin ninguna vergüenza."
+ ],
+ "ajedrez": [
+  "Ajedrez viviente",
+  "Un tablero donde las piezas han cobrado vida."
+ ],
+ "vacio": [
+  "Agujero negro",
+  "Lo que queda alrededor de un agujero negro: anillos de luz y rocas flotando."
  ]
 }

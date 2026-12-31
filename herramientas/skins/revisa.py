@@ -6,7 +6,7 @@ for s in sys.argv[1].split(','):
     fila=[]
     for q in json.loads((T/s/'meta.json').read_text()):
         if not q[0].startswith(pre): continue
-        im=Image.frombytes('RGBA',(q[1],q[2]),(T/s/(q[0]+'.raw')).read_bytes());k=.16 if q[0][0]=='u' else .3 if q[0][0]!='c' else .32
+        im=Image.frombytes('RGBA',(q[1],q[2]),(T/s/(q[0]+'.raw')).read_bytes());k=.16 if q[0][0]=="u" else .3 if q[0][0]!='c' else .32
         fila.append((q[0],im.convert('RGBa').resize((max(1,int(im.width*k)),max(1,int(im.height*k))),Image.LANCZOS).convert('RGBA')))
     C.append((s,fila))
 W=1500;out=Image.new('RGB',(W,6000),'#7fae6a');d=ImageDraw.Draw(out);y=4

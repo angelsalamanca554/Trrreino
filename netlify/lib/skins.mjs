@@ -35,5 +35,8 @@ export const SKINS = {
  "topos": "duna",
  "toxico": "cienaga",
  "versalles": "panal",
- "vidriera": "prisma"
+ "vidriera": "prisma",
+ "kraken": "marea"
 };
+// Las que no cuestan lo normal
+export const CARAS = {"kraken": 4};
