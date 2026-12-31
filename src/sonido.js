@@ -4,7 +4,7 @@
 const S = root.TRI_SON = {}; let C = null, M = null, ruido = null, on = true;
 try { on = JSON.parse(localStorage.getItem('tri.sonido')) !== false; } catch (e) {}
 S.on = () => on; S.pon = v => { on = v; try { localStorage.setItem('tri.sonido', JSON.stringify(v)); } catch (e) {} if (v) S.toca('moneda'); if (S.cambia) S.cambia(v); };
-S.ctx = () => abre() && C; /* lo comparte la música */
+S.ctx = () => abre() && C; S.mira = () => C; /* lo comparte la música */
 const abre = () => { if (!C) { const A = root.AudioContext || root.webkitAudioContext; if (!A) return false; C = new A(); const k = C.createDynamicsCompressor(); M = C.createGain(); M.gain.value = .5; M.connect(k); k.connect(C.destination); ruido = C.createBuffer(1, C.sampleRate, C.sampleRate); const d = ruido.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } if (C.state !== 'running') C.resume().catch(() => 0); return true; };
 /* el móvil solo deja sonar después del primer toque */
 ['pointerdown', 'keydown'].forEach(e => addEventListener(e, () => { if (on) try { abre(); } catch (x) {} }, true));

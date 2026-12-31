@@ -3,7 +3,7 @@
    Ejes de una casilla: +x baja hacia la derecha, +z baja hacia la izquierda, y sube. La casilla mide 73,5 de lado. */
 (function (root) {
 'use strict';
-const D = root.TRI_DRAW, G = root.TRI, BIO = D.BIO, H = D.H, Q = 2.5, SS = 2, INK = '#1b2430';
+const D = root.TRI_DRAW, G = root.TRI, BIO = D.BIO, H = D.H, Q = 3.6, SS = 2, INK = '#1b2430';
 /* ---------- Motor ---------- */
 const PITCH = Math.asin(30 / 52), SP = Math.sin(PITCH), CP = Math.cos(PITCH), R4 = Math.SQRT1_2;
 const rgb = h => { if (h.length < 5) h = '#' + h[1] + h[1] + h[2] + h[2] + h[3] + h[3]; const n = parseInt(h.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; };
