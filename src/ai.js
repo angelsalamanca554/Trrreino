@@ -5,6 +5,8 @@ const G = root.TRI || require('./engine.js'), U = G.UNITS, B = G.BUILD, TECH = G
 const AI = {};
 /* forma de jugar: cuánto pesan atacar, el peligro, la ciudad a tomar, explorar, reclutar, construir e investigar. Todo a 1 (y 0 en foc y exp) es el bot normal */
 const BASE = {atk: 1, ris: 1, foc: 0, exp: 0, mil: 1, eco: 1, tec: 1}; let W = BASE;
+/* el fácil gasta poco cada turno, deja tropas paradas y ataca sin pensar mucho */
+const TORPE = {...BASE, atk: .7, ris: .5, torpe: 1}, FORMAS = {facil: TORPE};
 const cost = u => U[u.k].sup || u.k === 'coloso' ? 16 : (U[u.k].c || 3) + (u.car ? U[u.car].c || 16 : 0);
 const power = k => { const d = U[k]; const hp = d.hp || 10; return (d.a * 1.25 * (d.r > 1 ? 1.2 + .2 * d.r : 1) + d.d * .75) * Math.pow(hp / 10, .7) * (1 + .13 * (d.m - 1)) * (d.per ? 1.15 : 1) * (d.fly ? 1.08 : 1) * (d.splash || d.quake ? 1.2 : d.zap ? 1.4 : 1) * (d.boom ? .62 : 1) + (d.frio ? 1 : 0) + (d.tox ? .35 : 0) + (d.push || d.pull || d.raiz ? .5 : 0) + (d.grow ? 1 : 0) + (d.jump ? .2 : 0) + (d.ev ? 3 : 0); };
 AI.power = power;
@@ -85,7 +87,7 @@ function unitStep(s, p, c, u, run) {
 const popVal = c => { const l = c.l + 1, rew = l === 2 ? 11 : l === 3 ? 6 : l === 4 ? 9 : 17; return (9 + rew) / l; };
 function econ(s, p, c, run) {
   const tp = G.topo(s.N), P = s.players[p], cap = c.mine.length;
-  for (let g = 0; g < 40; g++) {
+  for (let g = 0; g < (W.torpe ? 2 + Math.floor(s.turn / 6) : 40); g++) {
     for (const m of c.mine) while (m.o === p && m.pend.length) { const l = m.pend[0]; run(['L', m.id, l === 2 ? 0 : l === 3 ? (c.threat[m.id] > 2 ? 0 : 1) : l === 4 ? 0 : 1]); }
     const inc = G.income(s, p), rich = Math.min(1.5, Math.max(0, P.stars - inc * 1.3) / 25), opts = [], army = s.units.filter(u => u.o === p), left = Math.max(4, (s.mode === 'gloria' ? s.limit : 60) - s.turn), hz = Math.min(1, left / 12);
     const spots = {}, mares = naval(s), puertos = mares ? G.cuantos(s, p, 'puerto') : 0, solos = mares ? c.goals.filter(x => x.solo).length : 0, prisa = mares ? (puertos ? puertos < 1 + cap / 4 ? 4 : 0 : s.turn > 2 ? 16 : 8) : 0; // sitios útiles por edificio
@@ -136,7 +138,7 @@ function* piensa(s) { const p = s.cur, H = AI.H || 2, ve = w => { const c = supo
 function planea(s) { const g = piensa(s); let r; do r = g.next(); while (!r.done); return r.value; }
 
 /* Juega el turno entero sobre s. Devuelve la lista de acciones. onAct(acción, efectos) es opcional. */
-AI.turn = function (s, onAct) { const n = s.players[s.cur].niv; return juega(s, n === 'pro' ? planea(s) : AI.W && AI.W[n] || BASE, onAct); };
+AI.turn = function (s, onAct) { const n = s.players[s.cur].niv; return juega(s, n === 'pro' ? planea(s) : (AI.W || FORMAS)[n] || BASE, onAct); };
 /* lo mismo sin congelar la pantalla: entre plan y plan deja respirar al móvil */
 AI.turnoSuave = async function (s, pausa) { if (s.players[s.cur].niv !== 'pro') return AI.turn(s); const g = piensa(s); let r; for (;;) { r = g.next(); if (r.done) break; await pausa(); } return juega(s, r.value); };
 function juega(s, w, onAct) { W = w;
@@ -145,9 +147,9 @@ function juega(s, w, onAct) { W = w;
   /* Farándula: saca del frente a la tropa más tocada y mete una sana */
   if (G.isPas(s, p, 'farandula')) { const tp = G.topo(s.N), cerca = t => tp.nbr[t].some(x => { const e = G.unitAt(s, x); return e && !G.amigo(s, e.o, p) && G.seen(s, e, p); }), mal = s.units.filter(u => u.o === p && u.hp <= u.mx * .45 && cerca(u.t)).sort((x, y) => cost(y) - cost(x) || x.id - y.id)[0];
     if (mal) { const m = G.papeles(s, p, mal.id).map(t => G.unitAt(s, t)).filter(u => u.hp > u.mx * .7 && !cerca(u.t) && U[u.k].d >= 1).sort((x, y) => U[y.k].d - U[x.k].d || x.id - y.id)[0]; if (m) run(['W', mal.id, m.t]); } }
-  for (let pass = 0; pass < 3 && !s.over; pass++) { const tp = G.topo(s.N);
+  for (let pass = 0; pass < (W.torpe ? 2 : 3) && !s.over; pass++) { const tp = G.topo(s.N);
     const us = s.units.filter(u => u.o === p && (!u.mv || (!u.at && U[u.k].dash))).sort((a, b) => U[b.k].r - U[a.k].r || U[b.k].a - U[a.k].a || a.id - b.id); if (!us.length) break;
-    for (const u0 of us) { if (s.over) break; const u = G.unit(s, u0.id); if (!u || u.o !== p) continue; c.foes = c.foes.filter(f => f.hp > 0 && f.o !== p && s.units.includes(f)); unitStep(s, p, c, u, run); if (acts.length && ['C', 'A'].includes(acts[acts.length - 1][0])) { const tk = c.taken; c = ctx(s, p); c.taken = tk; } } }
+    for (const u0 of us) { if (s.over) break; const u = G.unit(s, u0.id); if (!u || u.o !== p || (W.torpe && (u.id * 7 + s.turn * 5) % 6 === 0 && !G.canCapture(s, u))) continue; c.foes = c.foes.filter(f => f.hp > 0 && f.o !== p && s.units.includes(f)); unitStep(s, p, c, u, run); if (acts.length && ['C', 'A'].includes(acts[acts.length - 1][0])) { const tk = c.taken; c = ctx(s, p); c.taken = tk; } } }
   if (!s.over) { c = ctx(s, p); econ(s, p, c, run); }
   if (!s.over) run(['E']); return acts; };
 root.TRI_AI = AI; if (typeof module !== 'undefined') module.exports = AI;
