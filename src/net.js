@@ -28,13 +28,8 @@ function dbAdapter(db) {
 
 NET.online = null; NET.why = '';
 NET.ready = (async () => {
-  if (root.claude && root.claude.use) { try { const [db, user] = await Promise.all([root.claude.use('db'), root.claude.use('user')]); if (db) { const w = user ? await user.can('data.write') : null; if (w === false) NET.why = 'Tu cuenta solo puede mirar aquí. Pide a quien creó el juego que te invite como Editor, o usad el modo por mensajes.'; else NET.online = dbAdapter(db); } else NET.why = 'Entra con tu cuenta de Claude para jugar en salas, o usad el modo por mensajes.'; } catch (e) { NET.why = 'Las salas no están disponibles aquí. Podéis usar el modo por mensajes.'; } return NET.online; }
-  try { const r = await fetch('/api/hola', {cache: 'no-store'}); if (r.ok && (await r.json()).ok) NET.online = web; } catch (e) {} if (!NET.online) NET.why = 'Esta copia no tiene servidor de salas. Podéis usar el modo por mensajes.'; return NET.online; })();
+  if (root.claude && root.claude.use) { try { const [db, user] = await Promise.all([root.claude.use('db'), root.claude.use('user')]); if (db) { const w = user ? await user.can('data.write') : null; if (w === false) NET.why = 'Tu cuenta solo puede mirar aquí. Pide a quien creó el juego que te invite como Editor.'; else NET.online = dbAdapter(db); } else NET.why = 'Entra con tu cuenta de Claude para jugar en salas.'; } catch (e) { NET.why = 'Las salas no están disponibles aquí.'; } return NET.online; }
+  try { const r = await fetch('/api/hola', {cache: 'no-store'}); if (r.ok && (await r.json()).ok) NET.online = web; } catch (e) {} if (!NET.online) NET.why = 'Esta copia no tiene servidor de salas.'; return NET.online; })();
 
-/* --- Por mensajes: textos que se pegan en el grupo --- */
-const enc = o => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-const dec = t => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))));
-NET.pack = (kind, code, n, v) => 'TRI.' + kind + '.' + code + '.' + n + '.' + enc(v) + '.';
-NET.unpack = txt => { const o = [], re = /TRI\.([IT])\.([A-Z0-9]{5})\.(\d+)\.([\w-]+)\./g; let m; while ((m = re.exec(txt.replace(/\s+/g, '')))) { try { o.push({kind: m[1], code: m[2], n: +m[3], v: dec(m[4])}); } catch (e) {} } return o; };
 root.TRI_NET = NET;
 })(globalThis);

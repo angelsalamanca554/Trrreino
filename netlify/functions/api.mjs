@@ -16,7 +16,7 @@ export async function handle(req, store) {
   if (code === 'perfil') { if (req.method !== 'POST') return json({ error: 'petición no válida' }, 400); const t = await req.text(); let b; try { if (t.length > 4000) throw 0; b = JSON.parse(t) || {}; } catch { return json({ error: 'petición no válida' }, 400); } const r = await perfiles(key, b, store, c => lee(store, c)); return json(r.body, r.status || 200); }
   if (!/^[A-Z0-9]{5}$/.test(code || '')) return json({ error: 'sala no válida' }, 400);
   if (req.method === 'GET') return json(await lee(store, code, Number(url.searchParams.get('desde')) || 0));
-  if (req.method !== 'POST' || !/^(meta|seat-[0-2]|turn-\d{4})$/.test(key || '')) return json({ error: 'petición no válida' }, 400);
+  if (req.method !== 'POST' || !/^(meta|seat-[0-3]|turn-\d{4})$/.test(key || '')) return json({ error: 'petición no válida' }, 400);
   const txt = await req.text(); if (txt.length > 60000) return json({ error: 'demasiado grande' }, 413);
   let v; try { v = JSON.parse(txt); } catch { return json({ error: 'json' }, 400); }
   if (key !== 'meta' && !(await store.get(code + '/meta', { type: 'json' }))) return json({ error: 'esa sala no existe' }, 404);

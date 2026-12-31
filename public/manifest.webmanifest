@@ -1,7 +1,7 @@
 {
  "name": "Trirreino",
  "short_name": "Trirreino",
- "description": "Estrategia por turnos para dos o tres",
+ "description": "Estrategia por turnos para dos, tres o cuatro",
  "lang": "es",
  "start_url": "/",
  "id": "/",
