@@ -4,12 +4,13 @@
 (function (root) {
 'use strict';
 const X = root.TRI_MUS = {}, SON = root.TRI_SON, L = root.TRI_MUS_L || {};
+const VER = '?1'; /* cada móvil guarda los audios un año: súbelo si cambias uno ya publicado */
 const VUELTAS = 3, MARGEN = .35, ENTRA = .2, SALIDA = 8, NIVEL = {menu: .42, juego: .27};
 let on = true, cur = null, quiere = null; const B = new Map();
 try { on = JSON.parse(localStorage.getItem('tri.musica')) !== false; } catch (e) {}
 const activa = () => on && SON.on();
 /* deja en memoria solo los dos últimos temas */
-const carga = (c, t) => { if (!B.has(t)) { const p = fetch('musica/' + t + '.mp3').then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(a => new Promise((si, no) => { const q = c.decodeAudioData(a, si, no); if (q && q.catch) q.catch(no); })); p.catch(() => B.delete(t)); B.set(t, p); }
+const carga = (c, t) => { if (!B.has(t)) { const p = fetch('musica/' + t + '.mp3' + VER).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(a => new Promise((si, no) => { const q = c.decodeAudioData(a, si, no); if (q && q.catch) q.catch(no); })); p.catch(() => B.delete(t)); B.set(t, p); }
   const p = B.get(t); B.delete(t); B.set(t, p); for (const k of B.keys()) { if (B.size <= 2) break; B.delete(k); } return p; };
 const suelta = d => { const m = cur; cur = null; if (!m) return; const n = m.c.currentTime, g = m.f.gain; g.cancelScheduledValues(n); g.setValueAtTime(g.value, n); g.linearRampToValueAtTime(0, n + d); m.s.stop(n + d + .05); };
 /* apaga poco a poco al acabar la vuelta número v contando desde ahora */
@@ -32,7 +33,7 @@ const DA = root.TRI_AMB_D || {lechos: {}, sueltos: {}}, A = {
   brasa: ['fuego', {chispas: 3, lava: 2, piedras: 1, olas: 1}], duna: ['brisa', {cencerros: 3, telas: 1, pajaros: 1, olas: 1, bichos: 1}], calaca: ['noche', {campanillas: 2, bichos: 2, buho: 1, telas: 1, olas: 1}], prisma: ['brisa', {destellos: 4, gotas: 1, pajaros: 1, olas: 1}], confite: ['brisa', {pajaros: 3, burbujas: 2, campanillas: 2, olas: 1}], farandula: ['hojas', {telas: 3, pajaros: 3, campanillas: 1, olas: 1}], campo: ['hojas', {pajaros: 3, olas: 3, gotas: 1}]};
 const VL = .15, VS = .2, az = (a, b) => a + Math.random() * (b - a); let amb = true, lugar = null, R = null, reloj = 0;
 try { amb = JSON.parse(localStorage.getItem('tri.ambiente')) !== false; } catch (e) {}
-const trae = (c, n) => fetch('musica/ambiente/' + n + '.mp3').then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(a => new Promise((si, no) => { const q = c.decodeAudioData(a, si, no); if (q && q.catch) q.catch(no); }));
+const trae = (c, n) => fetch('musica/ambiente/' + n + '.mp3' + VER).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(a => new Promise((si, no) => { const q = c.decodeAudioData(a, si, no); if (q && q.catch) q.catch(no); }));
 const paraAmb = d => { const r = R; R = null; if (!r) return; const n = r.c.currentTime, g = r.g.gain; g.cancelScheduledValues(n); g.setValueAtTime(g.value, n); g.linearRampToValueAtTime(0, n + d); setTimeout(() => { try { r.s && r.s.stop(); } catch (e) {} r.g.disconnect(); }, d * 1000 + 200); };
 const nace = (c, t) => { const g = c.createGain(), m = R = {c, t, g, v: c.createGain(), b: {}, ini: c.currentTime, prox: c.currentTime + az(3, 6), aire: c.currentTime + 1, ult: ''}; g.gain.value = 1; m.v.gain.value = 0; m.v.connect(g); g.connect(c.destination); B.clear();
   const [l, f] = A[t]; trae(c, l).then(b => { if (R !== m) return; const s = m.s = c.createBufferSource(); s.buffer = b; s.loop = true; s.loopStart = ENTRA; s.loopEnd = ENTRA + DA.lechos[l]; s.connect(m.v); s.start(0, ENTRA + Math.random() * 20); }).catch(() => 0);

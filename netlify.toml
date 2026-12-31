@@ -1,3 +1,9 @@
 [build]
   publish = "public"
   functions = "netlify/functions"
+
+# los audios no cambian: el móvil los guarda y no los vuelve a pedir
+[[headers]]
+  for = "/musica/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
