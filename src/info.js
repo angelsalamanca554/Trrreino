@@ -102,7 +102,7 @@ I.edif = function (s, p, k, t) { const P = s && s.players[p], tr = P && P.tribe,
     case 'molino': adj('Da 1 de población por cada granja que tenga al lado.', ['Constrúyelo tocando tantas granjas como puedas. Las que añadas después también suman.', 'Solo uno por ciudad.']); break;
     case 'forja': adj('Da 2 de población por cada mina que tenga al lado.', ['Constrúyela tocando tantas minas como puedas.', 'Solo una por ciudad.']); break;
     case 'lonja': adj('Da 1 de población por cada vivero que tenga al lado.', ['Va en el agua, tocando varios viveros.', 'Solo una por ciudad.']); break;
-    case 'caldero': adj('Da 1 de población por cada charca que tenga al lado.', ['Deja libre un campo rodeado de charcas y ponlo ahí: puede dar hasta 8.', 'Solo uno por ciudad.']); break;
+    case 'caldero': adj('Da 1 de población por cada charca que tenga al lado, y 1 ★ por turno por cada 2, hasta 2 ★.', ['Deja libre un campo rodeado de charcas y ponlo ahí: puede dar hasta 8.', 'Solo uno por ciudad.']); break;
     case 'engranaje': adj('Da 1 de población por cada mina, cabaña, serrería o forja que tenga al lado, hasta 3.', ['Ponlos en campos entre tus minas y tus cabañas.', 'Puedes tener varios en la misma ciudad.']); break;
     case 'mercado': r = {que: 'Da ★ cada turno: 1 por cada nivel de las serrerías, molinos y forjas que tenga al lado, hasta 8.', haz: ['El número que ves sobre esos edificios es su nivel.', 'Ponlo tocando los más altos. Solo uno por ciudad.']}; if (s && t >= 0) ahora = `${put ? 'Da' : 'Aquí daría'} ${G.marketLvl(s, t)} ★ por turno.`; break;
     case 'vivero': r = {que: 'Da 2 de población.', haz: ['Va en el agua, al lado de un puerto tuyo.', 'Agrupa varios alrededor de una casilla de agua: ahí irá la lonja.']}; break;

@@ -44,9 +44,9 @@ const X=[
  t:[['canto','Más vida que un guerrero normal'],['defensor','Un muro con piernas'],['caballero','Bestia de piedra: si mata, repite']],s:['monolito','Terremoto: daña a todos los que tiene al lado']},
 {k:'cienaga',esp:1,bg:'#543567',ink:'#fff',ac:'#d9f46c',l:'Ranas venenosas que lo llenan todo de cieno',si:'disfrutas molestando a los demás',d:'Media',
  j:'Arrancas rapidísimo poniendo charcas en cualquier campo. El cieno envenena a quien lo pisa: tu territorio es una trampa.',
- eco:['Cieno','Las charcas no necesitan ningún recurso y valen desde el primer turno. Quien muere envenenado deja setas que hacen crecer tu ciudad por 1 ★.'],
+ eco:['Cieno','Las charcas no necesitan ningún recurso y valen desde el primer turno. El caldero da ★ si lo rodeas de charcas. Quien muere envenenado deja setas que hacen crecer tu ciudad por 1 ★.'],
  pas:['Veneno','El rival que pisa cieno pierde un 40 % de defensa y 1 de vida por turno hasta que descansa.'],
- mas:'Arranque muy rápido y peleas sucias.',men:'Se estanca si la partida se alarga. No tiene espadachín.',
+ mas:'Arranque muy rápido y peleas sucias.',men:'Crece menos si la partida se alarga. No tiene espadachín.',
  t:[['guerrero','Cocodrilo con maza'],['dardo','Envenena a distancia'],['saltarin','Salta por encima de tropas y bosques'],['mortero','Daña y envenena una zona'],['globo','Revienta y deja cieno']],s:['hidra','Cada vez que mata le sale otra cabeza y se hace más fuerte']},
 {k:'escarcha',esp:1,bg:'#1d5a8c',ink:'#fff',ac:'#c9f1ff',l:'Congela el mapa y cobra por él',si:'quieres cambiar el terreno a tu gusto',d:'Difícil',
  j:'Tus heladores convierten tierra y mar en hielo a su paso. Cuanto más blanco está el mapa, más rica y rápida eres.',
@@ -138,6 +138,9 @@ const reg=`<div class="pg por"><h2>Reglas</h2><p class="l">Si sabes jugar a Poly
 <div><h3>Niebla y ruinas</h3><p>Solo puedes moverte a casillas que ya has descubierto. Una ruina esconde 10 ★, 3 de población, una tecnología o un explorador.</p></div>
 <div><h3>Combate</h3><p>El que aguanta el golpe lo devuelve, si llega. Defensa ×1,5 en tu ciudad, y en bosque, montaña o agua con su tecnología. Con muralla, ×4.</p></div>
 <div><h3>Precio de las tecnologías</h3><p>Sube con cada ciudad que tengas.</p><table class="pre"><tr><th>Ciudades</th>${T3.map(n=>`<th>${n}</th>`).join('')}</tr>${[1,2,3].map(t=>`<tr><td>Nivel ${t}</td>${T3.map(n=>`<td>${pr(t,n)}</td>`).join('')}</tr>`).join('')}</table></div>
+<div><h3>Población negativa</h3><p>Si demueles un edificio o pierdes la unión con la capital, la ciudad puede quedarse en rojo. No baja de nivel, pero da 1 ★ menos por cada punto que le falte.</p></div>
+<div><h3>Tipos de mapa</h3><p><b>Pangea:</b> una sola tierra. <b>Continentes:</b> el mar en medio. <b>Archipiélago</b>, <b>Mundo de agua</b> y <b>Mundo de tierra</b> no buscan ser justos para todas las tribus. Donde hay que cruzar el mar, los puertos cuestan 5 ★ y no 7.</p></div>
+<div><h3>2 contra 2</h3><p>Los aliados comparten lo que ven, no se pueden atacar, usan los puertos y caminos del otro y ganan o pierden juntos. Por puntos, se suman los dos.</p></div>
 <div><h3>Monumentos</h3><p>Gratis al cumplir su hazaña, uno de cada por partida. Dan 3 de población y 400 puntos.</p><div class="mon">${mon}</div></div>
 <div><h3>Lo que cambia respecto a Polytopia</h3><p>Cada tribu tiene su propia forma de ganar ★. Por eso las tecnologías suben de precio un 25 % más deprisa. En partidas de tres, si los dos rivales te atacan en la misma ronda, defiendes un 25 % mejor. No hay tratados de paz, embajadas, puentes ni estrellas de mar.</p></div></div></div>`;
 [por,reg,...X.map(pg)].forEach((h,i)=>fs.writeFileSync(`p${i}.html`,`<!DOCTYPE html><meta charset="utf-8"><style>${css}html,body{background:${i>1?X[i-2].bg:"#12304f"}}</style>${h}`));
