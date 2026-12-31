@@ -3,10 +3,12 @@
 (function (root) {
 'use strict';
 const G = {};
-G.VERSION = 6;
-/* las partidas empezadas con las versiones 3, 4 y 5 siguen valiendo y se juegan con sus reglas (s.v) */
+G.VERSION = 7;
+/* las partidas empezadas con versiones anteriores, desde la 3, siguen valiendo y se juegan con sus reglas (s.v) */
 G.vale = v => v >= 3 && v <= G.VERSION;
-G.ENC = [9, 11]; // ★ por encontrar a la primera y a la segunda tribu rival
+G.ENC = [9, 11]; // ★ por encontrar a la primera y a la segunda tribu rival, en partidas anteriores a la versión 7
+/* como en Polytopia: 1 ★, más 2 por cada millar de puntos del rival, redondeando hacia arriba, con un máximo de 11 */
+G.premioEnc = (s, q) => Math.min(11, 1 + 2 * Math.ceil(G.score(s, q) / 1000));
 const own = Object.hasOwn || ((o, k) => Object.prototype.hasOwnProperty.call(o, k));
 let EV = null, ATACA = -1; // efectos de la acción en curso y tropa que ataca
 
@@ -776,7 +778,7 @@ function area(s, u, t, skip, ev, k, name) { const hit = []; for (const x of G.to
   for (const [y, q] of hit) { y.hp -= q; s.hits[y.o] |= 1 << u.o; ev.push({x: 'salpica', t: y.t, dmg: q, vk: y.k, vo: y.o, die: y.hp <= 0, by: name}); if (y.hp <= 0) { kill(s, y, u.o); u.kl++; } } if (hit.length || name !== 'pisoton') ev.push({x: name, t, n: hit.length}); }
 /* Aplica una acción. Devuelve '' si vale o el motivo si no. ev recoge efectos para la animación. */
 /* encuentros: la primera vez que ves tropas, ciudades o territorio de cada rival */
-function encuentra(s, ev) { for (let p = 0; p < s.players.length; p++) { const m = s.met[p]; if (m.length > 1 || !s.players[p].alive) continue; const ex = s.players[p].ex; for (let q = 0; q < s.players.length; q++) { if (q === p || m.includes(q)) continue; let ve = s.units.some(u => u.o === q && G.seen(s, u, p)); if (!ve) for (let t = 0; t < s.own.length && !ve; t++) ve = ex[t] && s.own[t] >= 0 && s.cities[s.own[t]].o === q; if (ve) { const n = G.ENC[m.length]; m.push(q); s.players[p].stars += n; ev.push({x: 'conoce', p, q, n}); } } } }
+function encuentra(s, ev) { for (let p = 0; p < s.players.length; p++) { const m = s.met[p]; if (m.length > 1 || !s.players[p].alive) continue; const ex = s.players[p].ex; for (let q = 0; q < s.players.length; q++) { if (q === p || m.includes(q)) continue; let ve = s.units.some(u => u.o === q && G.seen(s, u, p)); if (!ve) for (let t = 0; t < s.own.length && !ve; t++) ve = ex[t] && s.own[t] >= 0 && s.cities[s.own[t]].o === q; if (ve) { const n = s.v > 6 ? G.premioEnc(s, q) : G.ENC[m.length]; if (s.v > 6) (s.players[p].enc = s.players[p].enc || []).push(n); m.push(q); s.players[p].stars += n; ev.push({x: 'conoce', p, q, n}); } } } }
 G.sabe = (s, p, q) => !s.met || !!s.over || p === q || s.met[p].includes(q);
 G.apply = function (s, act, ev) { ev = ev || []; const p = s.cur, r = aplica(s, act, ev); if (!r && s.met && act[0] !== 'L') encuentra(s, ev); if (!r && s.v > 5 && !s.over) { if (act[0] === 'A') s.players[p].paz = -1; hazanas(s, p); } return r; };
 function aplica(s, act, ev) {

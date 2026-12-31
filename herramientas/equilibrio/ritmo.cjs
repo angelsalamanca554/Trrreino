@@ -1,4 +1,4 @@
-// Compara el ritmo: tribus "de Polytopia" (sin nada propio, 5 ★, encuentro 1+2 por millar) frente a las nuestras
+// Compara el ritmo: tribus "de Polytopia" (sin nada propio, 5 ★) frente a las nuestras
 const path=process.argv[2]||require('path').join(__dirname,'../../src');
 require(path+'/engine.js');require(path+'/ai.js');
 const G=globalThis.TRI,AI=globalThis.TRI_AI,reps=+process.argv[3]||60,modo=process.argv[4]||'gloria';
@@ -10,15 +10,12 @@ function juega(tr,seed,vanilla,acc,porT){
   const s=G.create({mode:modo,N:tr.length===2?15:17,np:tr.length,duo:true,seed,limit:30,players:tr.map((t,i)=>({name:'p'+i,tribe:t,bot:true}))});
   const gan=s.players.map(()=>0),fue=s.players.map(()=>({}));let n=0;const seen={};
   if(vanilla){s.players.forEach(p=>p.stars=5);}
-  const enc0=G.ENC.slice(); 
   while(!s.over&&n++<130&&s.turn<30){const p=s.cur,t=s.turn;
     if(T.includes(t)&&!seen[t+'-'+p]&&s.players[p].alive){seen[t+'-'+p]=1;const key=porT?s.players[p].tribe:'todas';const a=(acc[key]=acc[key]||{});const q=a[t]||(a[t]=[0,0,0,0,0,0,0]);q[0]++;q[1]+=G.citiesOf(s,p).length;q[2]+=G.income(s,p);q[3]+=s.players[p].tech.length;q[4]+=gan[p];q[5]+=G.citiesOf(s,p).reduce((x,c)=>x+c.l,0);q[6]+=s.units.filter(u=>u.o===p).length}
     let st=s.players.map(x=>x.stars);const paso=()=>{s.players.forEach((x,i)=>{const d=x.stars-st[i];if(d>0){gan[i]+=d}st[i]=x.stars})};
-    if(vanilla){G.ENC=[0,0].map((_,i)=>{const sc=1000;return 0});}
-    AI.turn(s,(a,ev)=>{ if(vanilla)for(const e of ev)if(e.x==='conoce'){const n=Math.min(11,1+2*Math.ceil(G.score(s,e.q)/1000));s.players[e.p].stars+=n;}
-      paso();});
+    AI.turn(s,()=>paso());
     paso();}
-  G.ENC=enc0;}
+}
 const A={},B={};
 for(let g=0;g<reps;g++){juega([V[g%5],V[(g+1+(g/5|0)%4)%5],V[(g+2+(g/3|0)%3)%5]].filter((x,i,a)=>a.indexOf(x)===i).concat(V).filter((x,i,a)=>a.indexOf(x)===i).slice(0,3),500+g,true,A);
   const L=K.slice().sort((x,y)=>(((x.charCodeAt(1)+3)*(g*7+13)+x.length*g*5)%97)-(((y.charCodeAt(1)+3)*(g*7+13)+y.length*g*5)%97)).slice(0,3);juega(L,500+g,false,B);}

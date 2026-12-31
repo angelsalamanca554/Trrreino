@@ -16,7 +16,7 @@ Juego web de estrategia por turnos para dos o tres jugadores, en el móvil (Andr
 - `herramientas/equilibrio/`: simulaciones. `ritmo.cjs` compara lo que crecen las tribus con unas tribus de reglas normales de Polytopia y `victorias.cjs` cuenta cuánto gana cada una.
 - `herramientas/tropas/`: el generador de las tropas talladas (bloques en 3D dibujados a imagen).
 
-Las reglas llevan versión (`G.VERSION`): una partida empezada con la 3, la 4 o la 5 se sigue jugando con las suyas.
+Las reglas llevan versión (`G.VERSION`): una partida empezada con una versión anterior, desde la 3, se sigue jugando con las suyas.
 
 El juego es determinista: por la red solo viajan las jugadas, y cada móvil calcula el mismo resultado.
 

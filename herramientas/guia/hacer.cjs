@@ -134,7 +134,7 @@ const T3=[1,2,3,4,5,6],pr=(t,n)=>Math.floor(t*n*G.NX.tec)+4;
 const mon=G.MONS.map(k=>`<figure><img src="mon/${k}.png"><b class="n">${G.BUILD[k].n}</b>${G.BUILD[k].d}</figure>`).join('');
 const reg=`<div class="pg por"><h2>Reglas</h2><p class="l">Si sabes jugar a Polytopia, sabes jugar a esto</p>
 <div class="tx"><div><h3>Cómo se gana</h3><p>Más puntos en el turno 30, o ser el último en pie. Se elige al crear la partida.</p></div>
-<div><h3>Descubrir tribus</h3><p>No sabes con qué tribu juega cada rival. La descubres al ver una tropa, una ciudad, un edificio o el territorio suyo, y ganas 9 ★ por la primera y 11 ★ por la segunda.</p></div>
+<div><h3>Descubrir tribus</h3><p>No sabes con qué tribu juega cada rival. La descubres al ver una tropa, una ciudad, un edificio o el territorio suyo, y ganas ★ según los puntos que lleve: 3 si no pasa de 1000, 5 hasta 2000, 7 hasta 3000, 9 hasta 4000 y 11 a partir de ahí.</p></div>
 <div><h3>Niebla y ruinas</h3><p>Solo puedes moverte a casillas que ya has descubierto. Una ruina esconde 10 ★, 3 de población, una tecnología o un explorador.</p></div>
 <div><h3>Combate</h3><p>El que aguanta el golpe lo devuelve, si llega. Defensa ×1,5 en tu ciudad, y en bosque, montaña o agua con su tecnología. Con muralla, ×4.</p></div>
 <div><h3>Precio de las tecnologías</h3><p>Sube con cada ciudad que tengas.</p><table class="pre"><tr><th>Ciudades</th>${T3.map(n=>`<th>${n}</th>`).join('')}</tr>${[1,2,3].map(t=>`<tr><td>Nivel ${t}</td>${T3.map(n=>`<td>${pr(t,n)}</td>`).join('')}</tr>`).join('')}</table></div>
