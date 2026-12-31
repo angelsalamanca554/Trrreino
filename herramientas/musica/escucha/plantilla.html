@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Música de Trirreino</title>
+<meta name="claude:search" content="Reproductor con los 18 temas musicales de las tribus del juego Trirreino. Se toca una tribu y suena su tema en bucle, tres vueltas, como en el juego; se puede saltar al empalme entre vueltas y marcar si cada tema cuadra o no, con una nota. Escenario del color de cada tribu con su ciudad en bloques y una lista de bandas de colores.">
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 "Roboto Condensed","Arial Narrow",Roboto,system-ui,sans-serif;overflow-x:clip;transition:background .5s}
+button,textarea{font:inherit;color:inherit}button{cursor:pointer;border:0;min-height:44px;touch-action:manipulation}
+:focus-visible{outline:3px solid currentColor;outline-offset:2px}h1,h2,h3,p{margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#esc{position:sticky;top:0;z-index:5;background:var(--bg);color:var(--ink);transition:background .5s,color .5s;padding:12px 16px 12px;box-shadow:0 6px 18px rgba(0,0,0,.28)}
+#esc>div{max-width:1100px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,46%);column-gap:14px;align-items:center}
+#esc h1{font-size:15px;font-weight:600;grid-column:1/-1}
+#nom{font-size:clamp(34px,10vw,64px);font-weight:800;line-height:1}
+#des{margin-top:6px;font-size:16px;line-height:1.3}
+#ciu{width:100%;height:clamp(130px,36vw,300px);object-fit:contain;justify-self:end}
+#tira{grid-column:1/-1;display:block;width:100%;height:46px;margin-top:8px;cursor:pointer;touch-action:manipulation}
+#pie{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}
+#pie button{border-radius:10px;padding:0 16px;font-weight:800;background:var(--ink);color:var(--bg)}
+#pie #emp{background:none;box-shadow:inset 0 0 0 2px var(--ink);color:var(--ink);font-weight:600}
+#vue{font-weight:600;margin-inline-start:auto}
+</style>
+<header id="esc"><div>
+<h1>Música de Trirreino: toca una tribu para oír su tema</h1>
+<div><h2 id="nom">Marea</h2><p id="des"></p></div><img id="ciu" alt="">
+<canvas id="tira" role="img" aria-label="Las tres vueltas del tema"></canvas>
+<div id="pie"><button id="play">Escuchar</button><button id="emp">Oír el empalme</button><span id="vue" role="status">3 vueltas</span></div>
+</div></header>
+<style>
+#lis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr))}
+.t{padding:12px 16px 14px;display:grid;grid-template-columns:76px minmax(0,1fr);gap:4px 12px;align-items:center}
+.t .ab{grid-column:1/-1;display:grid;grid-template-columns:76px minmax(0,1fr);gap:12px;align-items:center;background:none;text-align:start;padding:0;width:100%}
+.t img{width:76px;height:76px;object-fit:contain}.t h3{font-size:27px;font-weight:800;line-height:1.05}.t p{font-size:16px;line-height:1.3}
+.v{grid-column:2;display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}.v button{background:none;border-radius:10px;padding:0 14px;font-weight:600;box-shadow:inset 0 0 0 2px currentColor}
+.v button[aria-pressed=true]{background:var(--i);color:var(--b)}
+.t textarea{grid-column:2;width:100%;margin-top:6px;border:0;border-radius:10px;padding:10px 12px;font-size:16px;min-height:76px;background:#fff;color:#1b1b1b;resize:vertical}
+.t.va h3::after{content:" · sonando";font-size:16px;font-weight:600}
+#fin{background:#14283c;color:#fff;padding:22px 16px 34px}#fin div{max-width:1100px;margin:auto}#fin b{font-size:22px}
+</style>
+<main id="lis"></main>
+<footer id="fin"><div><b id="res">Aún no has marcado ninguna</b><p id="est">Marca las que no te cuadren y escribe qué le cambiarías. Se guarda solo; cuando acabes, dímelo en el chat y las rehago.</p></div></footer>
+<script id="dat" type="application/json">DATOS</script>
+<script>{
+const D=JSON.parse(document.getElementById('dat').textContent),$=i=>document.getElementById(i),V={},VU=3,MAR=.35,ENT=.2,SAL=8;let sel=D[0],C=null,cur=null,pide=0;const B={};
+const raiz=document.documentElement.style;
+$('lis').innerHTML=D.map(d=>`<article class="t" id="t-${d.k}" style="background:${d.bg};color:${d.ink};--i:${d.ink};--b:${d.bg}"><button class="ab" data-p="${d.k}" aria-label="Escuchar ${d.n}"><img src="img/${d.k}-m.webp" alt="" width="76" height="76"><span><h3>${d.n}</h3><p>${d.d}</p></span></button><div class="v"><button data-v="si" data-k="${d.k}" aria-pressed="false">Me cuadra</button><button data-v="no" data-k="${d.k}" aria-pressed="false">No me cuadra</button></div><textarea id="n-${d.k}" data-n="${d.k}" hidden maxlength="600" aria-label="Qué le cambiarías a ${d.n}" placeholder="¿Qué le cambiarías? Más lenta, otro instrumento, menos oscura…"></textarea></article>`).join('');
+const viste=()=>{raiz.setProperty('--bg',sel.bg);raiz.setProperty('--ink',sel.ink);$('nom').textContent=sel.n;$('des').textContent=sel.d;$('ciu').src='img/'+sel.k+'.webp';$('ciu').alt='Ciudad y superunidad de '+sel.n;pinta()};
+/* ---- sonido: igual que en el juego ---- */
+const ctx=()=>{if(!C)C=new(window.AudioContext||window.webkitAudioContext)();if(C.state!=='running')C.resume();return C};
+const trae=k=>B[k]=B[k]||fetch('m/'+k+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(a=>new Promise((s,n)=>{const q=C.decodeAudioData(a,s,n);if(q&&q.catch)q.catch(n)})).catch(e=>{delete B[k];throw e});
+const calla=()=>{const m=cur;cur=null;if(!m)return;const n=C.currentTime,g=m.g.gain;g.cancelScheduledValues(n);g.setValueAtTime(g.value,n);g.linearRampToValueAtTime(0,n+.25);m.s.stop(n+.3)};
+const toca=async(d,desde=0)=>{sel=d;viste();ctx();calla();const yo=++pide;estado('Cargando…');let b;try{b=await trae(d.k)}catch(e){if(yo===pide)estado('No se ha podido cargar. Prueba otra vez.');return}
+ if(yo!==pide)return;for(const k in B)if(k!==d.k&&Object.keys(B).length>3)delete B[k];const s=C.createBufferSource(),g=C.createGain(),t=C.currentTime+.04,L=d.l,fin=t+L*VU-desde;s.buffer=b;s.loop=true;s.loopStart=ENT;s.loopEnd=ENT+L;s.connect(g);g.connect(C.destination);
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.85,t+.6);if(fin-t>SAL+1){g.gain.setValueAtTime(.85,fin-SAL);g.gain.linearRampToValueAtTime(.35,fin-SAL*.45)}g.gain.linearRampToValueAtTime(0,fin);
+ let o=MAR+desde%L;if(o>=ENT+L)o-=L;s.start(t,o);s.stop(fin+.05);const m=cur={d,s,g,t0:t-desde};s.onended=()=>{g.disconnect();if(cur===m){cur=null;estado('Se apagó sola');marca()}};marca();requestAnimationFrame(anda)};
+const estado=t=>{if($('vue').textContent!==t)$('vue').textContent=t},pos=()=>cur?Math.max(0,C.currentTime-cur.t0):0;
+const marca=()=>{$('play').textContent=cur?'Parar':'Escuchar';D.forEach(d=>$('t-'+d.k).classList.toggle('va',!!cur&&cur.d===d));pinta()};
+const anda=()=>{if(!cur)return;const v=Math.min(VU,Math.floor(pos()/cur.d.l)+1),q=cur.d.l*VU-pos();estado(q<SAL?'Apagándose':'Vuelta '+v+' de '+VU);pinta();requestAnimationFrame(anda)};
+const pinta=()=>{const c=$('tira'),w=c.clientWidth,h=c.clientHeight,r=Math.min(3,devicePixelRatio||1);if(!w)return;if(c.width!==Math.round(w*r)){c.width=Math.round(w*r);c.height=Math.round(h*r)}const x=c.getContext('2d');x.setTransform(r,0,0,r,0,0);x.clearRect(0,0,w,h);const n=sel.o.length*VU,p=pos()/(sel.l*VU)*n,a=w/n;x.fillStyle=sel.ink;for(let i=0;i<n;i++){const y=Math.max(3,sel.o[i%sel.o.length]*(h-8));x.globalAlpha=i<p?1:.36;x.fillRect(i*a+a*.14,(h-y)/2,Math.max(1,a*.72),y)}
+ x.globalAlpha=1;for(let v=1;v<VU;v++){const X=w*v/VU;x.beginPath();x.moveTo(X-5,0);x.lineTo(X+5,0);x.lineTo(X,6);x.fill();x.beginPath();x.moveTo(X-5,h);x.lineTo(X+5,h);x.lineTo(X,h-6);x.fill()}};
+new ResizeObserver(pinta).observe($('tira'));
+$('play').onclick=()=>{if(cur){pide++;calla();estado('3 vueltas');marca()}else toca(sel)};
+$('emp').onclick=()=>toca(sel,sel.l-7);
+$('tira').onclick=e=>{const b=$('tira').getBoundingClientRect();toca(sel,Math.min(.97,(e.clientX-b.left)/b.width)*sel.l*VU)};
+/* ---- notas ---- */
+let col=null,lista=false;const cola={},plazo={};
+const cuenta=()=>{const no=D.filter(d=>V[d.k]?.v==='no'),si=D.filter(d=>V[d.k]?.v==='si');$('res').textContent=no.length+si.length?`${si.length} te cuadran, ${no.length} no${no.length?': '+no.map(d=>d.n).join(', '):''}`:'Aún no has marcado ninguna'};
+const pon=k=>{const q=V[k]||{},a=$('t-'+k),n=$('n-'+k);a.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===q.v));n.hidden=q.v!=='no'&&!q.nota;if(document.activeElement!==n)n.value=q.nota||'';cuenta()};
+const guarda=async k=>{if(!col)return;if(cola[k]){cola[k]=2;return}cola[k]=1;try{await col.doc(k).set({v:V[k].v||'',nota:V[k].nota||'',tema:1})}catch(e){$('est').textContent='No se ha podido guardar. Dímelo directamente en el chat.'}const o=cola[k];cola[k]=0;if(o===2)guarda(k)};
+$('lis').onclick=e=>{const p=e.target.closest('[data-p]'),v=e.target.closest('[data-v]');if(p){const d=D.find(q=>q.k===p.dataset.p);if(cur&&cur.d===d){$('play').click();return}toca(d)}if(v){const k=v.dataset.k,q=V[k]=V[k]||{};q.v=q.v===v.dataset.v?'':v.dataset.v;pon(k);if(q.v==='no')$('n-'+k).focus({preventScroll:true});guarda(k)}};
+$('lis').oninput=e=>{const k=e.target.dataset.n;if(!k)return;(V[k]=V[k]||{}).nota=e.target.value;clearTimeout(plazo[k]);plazo[k]=setTimeout(()=>guarda(k),700)};
+viste();
+(async()=>{const db=window.claude&&claude.use?await claude.use('db').catch(()=>null):null;if(!db){$('est').textContent='Aquí no se guardan las marcas: dime en el chat cuáles no te cuadran.';return}const c=db.collection('temas');c.onSnapshot(s=>{s.docs.forEach(d=>{if(!cola[d.id]&&document.activeElement!==$('n-'+d.id)&&$('t-'+d.id)){V[d.id]={...d.data()};pon(d.id)}});if(!lista){lista=true;col=c;Object.keys(V).forEach(k=>{if(!s.docs.some(d=>d.id===k))guarda(k)})}},()=>{$('est').textContent='No se pueden leer tus marcas. Dímelas en el chat.'})})();
+}</script></body></html>

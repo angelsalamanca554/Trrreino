@@ -3,11 +3,12 @@
 'use strict';
 const S = root.TRI_SON = {}; let C = null, M = null, ruido = null, on = true;
 try { on = JSON.parse(localStorage.getItem('tri.sonido')) !== false; } catch (e) {}
-S.on = () => on; S.pon = v => { on = v; try { localStorage.setItem('tri.sonido', JSON.stringify(v)); } catch (e) {} if (v) S.toca('moneda'); };
+S.on = () => on; S.pon = v => { on = v; try { localStorage.setItem('tri.sonido', JSON.stringify(v)); } catch (e) {} if (v) S.toca('moneda'); if (S.cambia) S.cambia(v); };
+S.ctx = () => abre() && C; /* lo comparte la música */
 const abre = () => { if (!C) { const A = root.AudioContext || root.webkitAudioContext; if (!A) return false; C = new A(); const k = C.createDynamicsCompressor(); M = C.createGain(); M.gain.value = .5; M.connect(k); k.connect(C.destination); ruido = C.createBuffer(1, C.sampleRate, C.sampleRate); const d = ruido.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } if (C.state !== 'running') C.resume().catch(() => 0); return true; };
 /* el móvil solo deja sonar después del primer toque */
 ['pointerdown', 'keydown'].forEach(e => addEventListener(e, () => { if (on) try { abre(); } catch (x) {} }, true));
-document.addEventListener('visibilitychange', () => { if (C && document.hidden) C.suspend().catch(() => 0); });
+document.addEventListener('visibilitychange', () => { if (C) (document.hidden ? C.suspend() : on ? C.resume() : Promise.resolve()).catch(() => 0); });
 const env = (t, a, d, v) => { const g = C.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); g.connect(M); return g; };
 /* nota: de f a f2 en d segundos; golpe: ruido filtrado */
 const nota = (f, f2, d, v, tipo, r = 0) => { const t = C.currentTime + r, o = C.createOscillator(); o.type = tipo || 'triangle'; o.frequency.setValueAtTime(f, t); if (f2 && f2 !== f) o.frequency.exponentialRampToValueAtTime(f2, t + d); o.connect(env(t, .006, d, v)); o.start(t); o.stop(t + d + .05); };

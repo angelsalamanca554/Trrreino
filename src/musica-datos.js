@@ -1,0 +1,2 @@
+/* duración exacta de cada bucle, en segundos; lo escribe herramientas/musica/hacer.py */
+globalThis.TRI_MUS_L = {"marea": 38.791837, "colmillo": 36.519501, "vispera": 42.666667, "aurea": 38.4, "abaco": 41.25, "cefira": 45.714286, "musgo": 38.973923, "cienaga": 36.281179, "escarcha": 44.081633, "abisal": 41.795918, "selvana": 41.795918, "panal": 42.428571, "brasa": 42.666667, "duna": 39.183673, "calaca": 38.4, "prisma": 36.96, "confite": 40.0, "farandula": 43.022222};
