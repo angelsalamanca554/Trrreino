@@ -14,8 +14,10 @@ const env = (t, a, d, v) => { const g = C.createGain(); g.gain.setValueAtTime(.0
 const nota = (f, f2, d, v, tipo, r = 0) => { const t = C.currentTime + r, o = C.createOscillator(); o.type = tipo || 'triangle'; o.frequency.setValueAtTime(f, t); if (f2 && f2 !== f) o.frequency.exponentialRampToValueAtTime(f2, t + d); o.connect(env(t, .006, d, v)); o.start(t); o.stop(t + d + .05); };
 const golpe = (f, f2, d, v, r = 0, tipo = 'bandpass', q = 1) => { const t = C.currentTime + r, o = C.createBufferSource(), b = C.createBiquadFilter(); o.buffer = ruido; b.type = tipo; b.Q.value = q; b.frequency.setValueAtTime(f, t); b.frequency.exponentialRampToValueAtTime(f2 || f, t + d); o.connect(b); b.connect(env(t, .004, d, v)); o.start(t, Math.random() * .5); o.stop(t + d + .05); };
 const arpegio = (L, p, d, v, tipo, r = 0) => L.forEach((f, i) => nota(f, f, d, v, tipo, r + i * p)), az = (a, b) => a + Math.random() * (b - a);
-let sube = 0, ultN = 0;
+let sube = 0, ultN = 0, subeE = 0, ultE = 0;
 const R = {
+  /* cada estrella que llega al marcador */
+  estrella: () => { const n = performance.now(); subeE = n - ultE < 400 ? Math.min(12, subeE + 1) : 0; ultE = n; const f = 880 * Math.pow(2, subeE / 12); nota(f, f, .05, .07, 'square'); nota(f * 1.5, f * 1.5, .12, .07, 'triangle', .03); },
   /* niebla que se destapa: un toque suave que va subiendo de tono en cada casilla seguida */
   niebla: () => { const n = performance.now(); sube = n - ultN < 400 ? Math.min(14, sube + 1) : 0; ultN = n; const f = 392 * Math.pow(2, [0, 2, 4, 7, 9][sube % 5] / 12 + Math.floor(sube / 5)); nota(f, f * 1.06, .09, .1, 'sine'); golpe(1500, 3200, .07, .05); },
   boton: () => { nota(520, 380, .06, .16, 'triangle'); golpe(2600, 1800, .025, .1); }, ficha: () => nota(660, 740, .07, .13, 'sine'), cierra: () => nota(430, 300, .08, .12, 'sine'), no: () => { nota(190, 150, .13, .16, 'square'); },
