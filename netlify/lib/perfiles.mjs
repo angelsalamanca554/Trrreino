@@ -2,7 +2,7 @@
 import { randomBytes, scryptSync, timingSafeEqual, createHash } from 'node:crypto';
 import '../../src/engine.js';
 import '../../src/ai.js';
-import { SKINS } from './skins.mjs';
+import { SKINS, CARAS } from './skins.mjs';
 const G = globalThis.TRI, AI = globalThis.TRI_AI;
 export const INICIO = 2, PRECIO = 1; // monedas al empezar y lo que cuesta una tribu o una skin; lo que da cada puesto está en G.PREMIOS (src/engine.js)
 const err = (error, status = 400) => ({ status, body: { error } });
@@ -36,7 +36,7 @@ export async function perfiles(op, b, store, sala) {
   if (op === 'yo') return { body: vista(q.p) };
   if (op === 'salir') { const h = sha(String(b.tk).split('.')[1]); await cambia(store, q.id, p => { p.s = p.s.filter(x => x !== h); }); return { body: { ok: true } }; }
   /* una skin: hace falta tener ya su tribu. Los perfiles antiguos no traen la lista k */
-  if (op === 'compra' && b.k !== undefined) { const k = String(b.k); if (!Object.hasOwn(SKINS, k)) return err('Esa skin no existe'); const r = await cambia(store, q.id, p => { p.k = p.k || []; if (p.k.includes(k)) return false; if (!p.t.includes(SKINS[k])) return err('Primero necesitas la tribu de esa skin', 403); if (p.m < PRECIO) return err('No tienes monedas. Gana una partida para conseguir más.', 402); p.m -= PRECIO; p.k.push(k); }); return r.error || { body: vista(r.p) }; }
+  if (op === 'compra' && b.k !== undefined) { const k = String(b.k); if (!Object.hasOwn(SKINS, k)) return err('Esa skin no existe'); const pr = Object.hasOwn(CARAS, k) ? CARAS[k] : PRECIO; const r = await cambia(store, q.id, p => { p.k = p.k || []; if (p.k.includes(k)) return false; if (!p.t.includes(SKINS[k])) return err('Primero necesitas la tribu de esa skin', 403); if (p.m < pr) return err(pr > 1 ? `Cuesta ${pr} monedas y tienes ${p.m}.` : 'No tienes monedas. Gana una partida para conseguir más.', 402); p.m -= pr; p.k.push(k); }); return r.error || { body: vista(r.p) }; }
   if (op === 'compra') { if (!Object.hasOwn(G.TRIBES, String(b.t))) return err('Esa tribu no existe'); const r = await cambia(store, q.id, p => { if (p.t.includes(b.t)) return false; if (p.m < PRECIO) return err('No tienes monedas. Gana una partida para conseguir más.', 402); p.m -= PRECIO; p.t.push(b.t); }); return r.error || { body: vista(r.p) }; }
   if (op === 'fin' && b.code) { const code = String(b.code); if (!/^[A-Z0-9]{5}$/.test(code)) return err('Sala no válida'); const { meta, seats, turns } = await sala(code); const ids = meta && meta.np === 2 ? [0, 1] : [0, 1, 2]; if (!meta || !ids.every(i => seats[i])) return err('Esa sala no existe', 404); if (!ids.some(i => seats[i].p === q.id)) return { body: { ...vista(q.p), cuenta: false } };
     let f = await store.get(code + '/fin', { type: 'json' }); if (!f) { f = repite(meta, seats, turns); if (!f) return err('La partida no ha terminado todavía', 409); f.f = Date.now(); await store.setJSON(code + '/fin', f, { onlyIfNew: true }); }

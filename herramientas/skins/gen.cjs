@@ -5,7 +5,7 @@ const rep=(a,b)=>{if(!src.includes(a))throw Error('falta '+a);src=src.replace(a,
 rep("function box(x,y,z,w,h,d,col,o={}){","function box(x,y,z,w,h,d,col,o={}){col=RC(col);if(o.top)o={...o,top:RC(o.top)};");
 rep("function rod(a,b,r1,r2,col,n=6,glow,tw=0){","function rod(a,b,r1,r2,col,n=6,glow,tw=0){col=RC(col);");
 rep("function slab(pts,z,th,col,glow){","function slab(pts,z,th,col,glow){col=RC(col);");
-const pre=`let RMAP=null,GRISES=0;const RC=c=>{if(GRISES){const q=[1,3,5].map(i=>parseInt(c.substr(i,2),16)),v=Math.round(Math.min(255,(q[0]*.36+q[1]*.5+q[2]*.14)*1.06)).toString(16).padStart(2,'0');return'#'+v+v+v}if(!RMAP)return c;let bd=2600,r=c;const q=[1,3,5].map(i=>parseInt(c.substr(i,2),16));for(const k in RMAP){const p=[1,3,5].map(i=>parseInt(k.substr(i,2),16)),d=(p[0]-q[0])**2+(p[1]-q[1])**2+(p[2]-q[2])**2;if(d<bd){bd=d;r=RMAP[k]}}return r};const tinte=(m,f)=>{const a=RMAP;RMAP=m;f();RMAP=a};\n`;
+const pre=`let TT=0;const PX={};let RMAP=null,GRISES=0;const RC=c=>{if(GRISES){const q=[1,3,5].map(i=>parseInt(c.substr(i,2),16)),v=Math.round(Math.min(255,(q[0]*.36+q[1]*.5+q[2]*.14)*1.06)).toString(16).padStart(2,'0');return'#'+v+v+v}if(!RMAP)return c;let bd=2600,r=c;const q=[1,3,5].map(i=>parseInt(c.substr(i,2),16));for(const k in RMAP){const p=[1,3,5].map(i=>parseInt(k.substr(i,2),16)),d=(p[0]-q[0])**2+(p[1]-q[1])**2+(p[2]-q[2])**2;if(d<bd){bd=d;r=RMAP[k]}}return r};const tinte=(m,f)=>{const a=RMAP;RMAP=m;f();RMAP=a};\n`;
 const raster=`
 /* rasteriza a RGBA recortado; ox, oy = dónde cae el origen. sombra: la del mapa, proyectada hacia la derecha */
 let LIBRE=1e9;function saca(fn,S,o={}){LIBRE=1e9;F=[];M=[1,0,0,0,0,1,0,0,0,0,1,0];ST_=P=STYLES.tallado;fn();const sx=p=>p[0],sy=p=>-p[1]*CP+p[2]*SP,som=p=>[p[0]+p[1]*.5,(p[2]-p[1]*.22)*SP];let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
@@ -18,7 +18,10 @@ let LIBRE=1e9;function saca(fn,S,o={}){LIBRE=1e9;F=[];M=[1,0,0,0,0,1,0,0,0,0,1,0
 const mide=fn=>{F=[];M=[1,0,0,0,0,1,0,0,0,0,1,0];ST_=P=STYLES.tallado;fn();let r=0,h=0;for(const f of F)for(const p of f.p){r=Math.max(r,Math.abs(p[0]),Math.abs(p[2]));h=Math.max(h,p[1])}F=[];return[r,h]};
 `;
 const piezas=['ayuda.js','s1.js','s2.js','s3.js','s4.js','s5.js','monturas.js'].map(f=>fs.readFileSync(__dirname+'/'+f,'utf8')).join('\n');
-const post=`
+/* las premium: p0 a p4 son los dibujos de la galería y monturas.js lo que les falta. Solo salen las de LISTA */
+const LISTA='kraken midas titanes ventisca maldito alien fenixg inframundo unicornios ajedrez vacio'.split(' ');
+const premium='{'+['p0','p1','p2','p3','p4','monturas'].map(f=>fs.readFileSync(__dirname+'/premium/'+f+'.js','utf8')).join('\n')+'}\nfor(const k in SK_)if(!EX[k])delete SK_[k];\n';
+const post=premium+`
 /* ---------- el ejército entero con cada skin ---------- */
 const TB=[T,MEL,RAN,SHI,ARMOR,EMB,GRT,STF,MAD,LIGHT_,HEAVY,MACH];
 const hum0=human;human=function(t,o){const r=RMAP;if(!r)return hum0(t,o);const n={...o};for(const k of ['c','c2','lc','ac','hand','boot','pc','sash'])if(typeof n[k]==='string')n[k]=RC(n[k]);const con=f=>f&&((...a)=>{const z=RMAP;RMAP=r;f(...a);RMAP=z});n.deco=con(o.deco);n.wR=con(o.wR);n.wL=con(o.wL);RMAP=null;hum0(t,n);RMAP=r};
@@ -83,8 +86,8 @@ const tropa=(id,base,kk)=>{const m=/^hidra(\\d)$/.exec(kk),k=m?'hidra':kk,e=EX[i
  else{f=()=>como(base,id,()=>(SPEC[k]||SUP[k]||R0[k])(base));esc=NUE.includes(base)?(/zangano|salamandra|fenec|escarabajo|caracol|huesudo|zancudo/.test(k)?1:1.1):['bastion','calamar','tiburon','medusa','globo','rodante','ciervo','canto','saltarin'].includes(k)?1:SUP[k]||MONT.test(k)?.92:1.12}
  const g=e.gris&&f;return()=>{CAB=3+(m?+m[1]:0);at({ry:-Math.PI/4,k:esc},()=>{const a=GRISES;if(g)GRISES=1;f();GRISES=a})}};
 /* ---------- ciudades por nivel ---------- casa y torre de la skin, puestas como en el mapa; casilla de 73,5 */
-const ciudad=(id,n)=>{const s=SK_[id],P_=s.pl||'#c9b48c',md=(f)=>{const [r,h]=mide(f);return{r,h}},ct=md(()=>s.torre()),cc=[0,1,2,3].map(i=>md(()=>s.casa(i)));let top=0;
- const casa=(x,z,i,w=9.4,y=0)=>{const k=Math.min(w/cc[i%4].r,24/cc[i%4].h);at({p:[x,y,z],k},()=>s.casa(i%4))},torre=(x,z,h,w,y=0)=>{const k=Math.min(h/ct.h,w*((EX[id]||{}).w||1)/ct.r);at({p:[x,y,z],k},()=>s.torre());top=Math.max(top,y+ct.h*k)},piso=(r,h,y=0)=>{C(0,y,0,r*2,h,r*2,mix(P_,-.16));C(0,y+h-.3,0,r*2+1.4,1.6,r*2+1.4,P_)},arb=(x,z,k,i,y=0)=>at({p:[x,y,z],k},()=>((EX[id]||{}).a||s.arb)(i));
+const ciudad=(id,n)=>{const quieto=f=>{const t=TT;TT=0;f();TT=t};const s=SK_[id],P_=s.pl||'#c9b48c',md=(f)=>{const t=TT;TT=0;const [r,h]=mide(f);TT=t;return{r,h}},ct=md(()=>s.torre()),cc=[0,1,2,3].map(i=>md(()=>s.casa(i)));let top=0;
+ const casa=(x,z,i,w=9.4,y=0)=>{const k=Math.min(w*((EX[id]||{}).cw||1)/cc[i%4].r,24/cc[i%4].h);at({p:[x,y,z],k},()=>n<3?s.casa(i%4):quieto(()=>s.casa(i%4)))},torre=(x,z,h,w,y=0)=>{const k=Math.min(h*((EX[id]||{}).h||1)/ct.h,w*((EX[id]||{}).w||1)/ct.r);at({p:[x,y,z],k},()=>w<9?quieto(()=>s.torre()):s.torre());top=Math.max(top,y+ct.h*k)},piso=(r,h,y=0)=>{C(0,y,0,r*2,h,r*2,mix(P_,-.16));C(0,y+h-.3,0,r*2+1.4,1.6,r*2+1.4,P_)},arb=(x,z,k,i,y=0)=>at({p:[x,y,z],k},()=>quieto(()=>((EX[id]||{}).a||s.arb)(i)));
  return{f:()=>at({ry:-Math.PI/4},()=>{
  if(n===1){C(0,0,0,46,1.2,46,P_);casa(-10,-8,0,10);casa(12,-6,1,9.4);arb(2,14,.5,0,1)}
  else if(n===2){C(0,0,0,54,1.2,54,P_);casa(-14,-13,0,9.8);casa(14,-13,1,9.8);casa(-14,13,2,9.8);casa(14,13,3,9.8);casa(0,0,1,8)}
@@ -97,11 +100,22 @@ const ciudad=(id,n)=>{const s=SK_[id],P_=s.pl||'#c9b48c',md=(f)=>{const [r,h]=mi
 const POS=[[-22,-20,.66],[4,-23,.62],[24,-3,.66],[-22,6,.68],[8,12,.7],[-9,24,.7],[26,22,.6]],CLA=[[-26,-26,.62],[-27,-8,.56],[-8,-27,.56],[-27,10,.54],[10,-27,.54],[-25,27,.52],[27,-25,.52]];
 const bosque=(id,v,T_)=>()=>at({ry:-Math.PI/4},()=>{const s={arb:(EX[id]||{}).a||SK_[id].arb},hs=[0,1,2].map(i=>mide(()=>s.arb(i))),h=Math.max(...hs.map(q=>q[1])),r=Math.max(...hs.map(q=>q[0])),K=Math.min(48/h,21/r)*.94;(T_?CLA:POS).forEach((p,i)=>at({p:[p[0]+(v&&!T_?(i%2?3:-2):0),0,p[1]+(v&&!T_?(i%2?-3:2):0)],k:p[2]*K,ry:i*.33-.3},()=>s.arb((i+v)%3)))});
 const GR_=(id,f)=>()=>{const a=GRISES;if((EX[id]||{}).gris)GRISES=1;f();GRISES=a};
+/* mundo propio de las premium: montañas, cultivos, fruta, animal y puerto */
+const mundo=id=>{const q=PX[id],s=SK_[id],R=TERR[id].r,g=f=>()=>at({ry:-Math.PI/4},f);if(!q)return null;
+ const campo=(r,n)=>{b(0,1.2,0,r*2,2.4,r*2,q.s);const e=r*1.7/(n-1);for(let i=0;i<n;i++)for(let j=0;j<n;j++)at({p:[-r*.85+i*e,2.2,-r*.85+j*e],k:n>4?.86:.8},()=>q.pl(i*2+j))};
+ const [rr,rh]=mide(()=>s.roc(0)),rk=Math.min(30/rr,50/rh),c0=mide(()=>s.casa(0)),c1=mide(()=>s.casa(1));
+ const mena=()=>[[-8,27],[12,24],[24,8]].forEach(([x,z],i)=>{b(x,4,z,10,8,9,mix(R,-.1),{tx:.7,tz:.7});b(x+1,8,z+3,5,5,5,'#ffcf45',GR);b(x-3,4,z+5,4,4,4,'#ffe58a',GR)});
+ return{cultivo:g(()=>campo(19,4)),granja:g(()=>{campo(31,5);at({p:[21,2,-21],k:Math.min(11/c1[0],24/c1[1])},()=>s.casa(1));[[-32,32],[0,32.6],[32,32],[32.6,2]].forEach(p=>b(p[0],4.4,p[1],3,8.8,3,q.v));b(0,6,32.6,64,1.7,1.5,q.v,RW);b(32.6,6,17,1.5,1.7,30,q.v,RW)}),
+  fruta:g(()=>[[-13,-9,.86],[12,-10,.74],[0,13,.86]].forEach(([x,z,k],i)=>at({p:[x,0,z],k,ry:i*.7},()=>q.fr()))),animal:g(()=>at({k:1.24,ry:.5},()=>q.an())),
+  puerto:g(()=>{const p=q.pu,p2=mix(p,-.14);for(let i=0;i<9;i++)b(-29+i*7.2,6.3,9,6.6,2.6,17,i%2?p:p2);for(let i=0;i<4;i++)b(-12,6.3,-1-i*7,17,2.6,6.4,i%2?p:p2);[[-31,18],[-8,18],[14,18],[33,18],[33,0]].forEach(z=>b(z[0],4.5,z[1],4,13,4,mix(p,-.3)));at({p:[-11,7,-14],k:Math.min(14/c0[0],28/c0[1])},()=>s.casa(0));sq([28,7,4],[28,30,4],1.4,q.v);b(28,31,4,5,5,5,T[id].eye,GL);b(18,10.6,13,7,6,7,p2);b(4,10,6,6,5,6,mix(p,.12))}),
+  monte:g(()=>at({k:rk},()=>s.roc(0))),metal:g(()=>{at({k:rk},()=>s.roc(0));mena()}),
+  monteT:g(()=>{C(2,0,2,58,13,58,mix(R,.05),{tx:.9,tz:.9});C(2,12.6,2,51,.8,51,TERR[id].cap?mix(R,.22):R,RW);at({p:[-19,0,-19],k:rk*.62},()=>s.roc(0))}),metalT:g(()=>{C(2,0,2,58,13,58,mix(R,.05),{tx:.9,tz:.9});C(2,12.6,2,51,.8,51,mix(R,.22),RW);at({p:[-19,0,-19],k:rk*.62},()=>s.roc(0));at({p:[3,0,5]},mena)}),
+  mina:g(()=>{at({p:[-3,0,-6],k:rk*.86},()=>s.roc(0));at({p:[0,0,25],k:1.05},()=>{b(0,10,-7,25,20,14,mix(R,-.12));b(0,8,.4,16,16,1,'#17121a',RW);m2(q=>b(q*9,9,1,4,18,4,q.v||PX[id].v));b(0,18.4,1,24,4.6,5,PX[id].v);b(0,5,9,11,7,9,'#6d7780',{tx:1.15});[[-2.4,7],[2.6,10],[0,8]].forEach((p,i)=>b(p[0],10,p[1],4.6,4,4.6,'#ffcf45',GR))})})}};
 /* la tarjeta de la tienda: el suelo, la capital y tres tropas; lo demás se descubre jugando */
 const muestra=(id,base)=>()=>{const s=SK_[id],cd=ciudad(id,5);at({ry:-Math.PI/4},()=>suelo({...s,pl:0,te:0}));at({p:[0,0,-27*1.414*.707]},()=>at({k:1.12},cd.f));LIBRE=F.length;const r=TRI.TRIBES[base].rep,q=k=>tropa(id,base,r[k]||k);[['arquero',-31,31],['guerrero',0,52],['defensor',33,33]].forEach(([k,x,z])=>at({p:[x,0,z],k:.86},q(k)))};
 /* datos que viajan con el juego: tribu, nombre, suelo, montes y edificio */
 const ficha=id=>{const s=SK_[id],n=s.noche||[1,1,1],tn=c=>'#'+rgb(c).map((v,i)=>Math.round(Math.min(255,v*n[i])).toString(16).padStart(2,'0')).join(''),a=rgb(s.gr),z=rgb(s.gr2||s.gr),dif=Math.hypot(a[0]-z[0],a[1]-z[1],a[2]-z[2]),{r,...m}=TERR[id];return{t:s.t,n:s.n,g:tn(s.gr),...(dif>40?{g2:tn(s.gr2)}:{}),r,m,e:EDIF[id]}};
-module.exports={muestra,ficha,saca,tropa,ciudad,bosque,GR_,SK_,EX,edi:id=>()=>at({ry:-Math.PI/4},()=>SK_[id].edi()),mide};`;
+module.exports={gig:t=>TRI.TRIBES[t].rep.gigante==='semilla'?'ent':TRI.TRIBES[t].rep.gigante,mundo,PX,tiempo:t=>{TT=t},muestra,ficha,saca,tropa,ciudad,bosque,GR_,SK_,EX,edi:id=>()=>at({ry:-Math.PI/4},()=>SK_[id].edi()),mide};`;
 const m=new module.constructor();m.paths=module.paths;m.filename=__dirname+'/_todo.cjs';m._compile(pre+src+'\n{'+raster+piezas+post+'}',__dirname+'/_todo.cjs');const X=m.exports;module.exports=X;
 if(require.main===module){let TT;{const w={};new Function('window',fs.readFileSync(R+'../../src/tropas.js','utf8'))(w);TT=w.TRI_TROPAS}
  const L=process.argv[2]?process.argv[2].split(','):Object.keys(X.SK_),SE=process.env.SOLO?process.env.SOLO.split(','):null;
@@ -110,4 +124,7 @@ if(require.main===module){let TT;{const w={};new Function('window',fs.readFileSy
   for(const k of Object.keys(TT[s.t].m))w('u_'+k,X.tropa(id,s.t,k),10);
   for(let n=1;n<9;n++){const c=X.ciudad(id,n);w('c_'+n,c.f,6,{sombra:1,noche:s.noche});if(meta.length&&meta[meta.length-1][0]==='c_'+n)meta[meta.length-1].push(c.alto())}
   [['b_0',0,0],['b_1',1,0],['b_2',0,1],['b_3',1,1]].forEach(q=>w(q[0],X.bosque(id,q[1],q[2]),6,{sombra:1,noche:s.noche}));w('m_0',X.muestra(id,s.t),6,{noche:s.noche});w('e_0',X.edi(id),6,{sombra:1,noche:s.noche});
+  const mu=X.mundo(id);if(mu){for(const k in mu)w('x_'+k,mu[k],6,{sombra:1,noche:s.noche});const NF=24,an={};
+   const cap=(n,f,S,o)=>{if(SE&&!SE.some(q=>'an'.startsWith(q)))return;an[n]=[];for(let i=0;i<NF;i++){X.tiempo(i/NF);const r=X.saca(f,S,o);fs.writeFileSync(dir+'/a_'+n+'_'+i+'.raw',r.D);an[n].push([r.W,r.H,r.ox,r.oy])}X.tiempo(0)};
+   for(let n=1;n<9;n++)cap('c'+n,X.ciudad(id,n).f,6,{sombra:1,noche:s.noche});const gk=X.gig(s.t);cap('g',X.tropa(id,s.t,gk),8);fs.writeFileSync(dir+'/anim.json',JSON.stringify({g:gk,an}))}
   fs.writeFileSync(dir+'/meta.json',JSON.stringify(meta));fs.writeFileSync(dir+'/ficha.json',JSON.stringify(X.ficha(id)));console.log(id,meta.length,Date.now()-t0+'ms')}}
