@@ -18,9 +18,9 @@ let LIBRE=1e9;function saca(fn,S,o={}){LIBRE=1e9;F=[];M=[1,0,0,0,0,1,0,0,0,0,1,0
 const mide=fn=>{F=[];M=[1,0,0,0,0,1,0,0,0,0,1,0];ST_=P=STYLES.tallado;fn();let r=0,h=0;for(const f of F)for(const p of f.p){r=Math.max(r,Math.abs(p[0]),Math.abs(p[2]));h=Math.max(h,p[1])}F=[];return[r,h]};
 `;
 const piezas=['ayuda.js','s1.js','s2.js','s3.js','s4.js','s5.js','monturas.js'].map(f=>fs.readFileSync(__dirname+'/'+f,'utf8')).join('\n');
-/* las premium: p0 a p4 son los dibujos de la galería y monturas.js lo que les falta. Solo salen las de LISTA */
-const LISTA='kraken midas titanes ventisca maldito alien fenixg inframundo unicornios ajedrez vacio'.split(' ');
-const premium='{'+['p0','p1','p2','p3','p4','monturas'].map(f=>fs.readFileSync(__dirname+'/premium/'+f+'.js','utf8')).join('\n')+'}\nfor(const k in SK_)if(!EX[k])delete SK_[k];\n';
+/* las premium: p0 a p5 son los dibujos de la galería y monturas.js y monturas2.js lo que les falta. Solo salen las que tienen montura, que son las de LISTA */
+const LISTA='kraken midas titanes ventisca maldito alien fenixg inframundo unicornios ajedrez vacio lunalobo mechas2 voraces ballena megalodon avispas desayuno'.split(' ');
+const lee=L=>L.map(f=>fs.readFileSync(__dirname+'/premium/'+f+'.js','utf8')).join('\n'),premium='{'+lee(['p0','p1','p2','p3','p4','monturas'])+'\n{'+lee(['p5','monturas2'])+'}}\nfor(const k in SK_)if(!EX[k])delete SK_[k];\n';
 const post=premium+`
 /* ---------- el ejército entero con cada skin ---------- */
 const TB=[T,MEL,RAN,SHI,ARMOR,EMB,GRT,STF,MAD,LIGHT_,HEAVY,MACH];
