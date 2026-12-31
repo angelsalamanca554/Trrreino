@@ -85,3 +85,66 @@ def ajedrez():
     t.sf(A, 6, -18.5, -.15, .4, nom='clave'); t.sf(A, 45, -21.5, .25, .45, nom='pizzicato'); t.sf(B, 70, -19.5, -.1, .45, oct=-1, leg=.8, nom='fagot'); t.sf(B, 45, -20, .2, .45); t.sf(C, 48, -18.5, 0, .55, leg=.97, nom='cuerdas'); t.sf(C, 60, -21.5, -.25, .55, oct=-1, leg=.93, nom='trompas'); t.sf([[x+2, d, m-12, v*.8] for x, d, m, v in A if d <= 1], 6, -26, .4, .4, nom='respuesta')
     t.sf(t.arp('0 2 1 2', 58, vel=58), 6, -25, .35, .35); t.sf(t.comp('.x.x', 56, dur=.45, vel=60), 48, -26, -.3, .4); t.sf(t.bajo('R . 5 .', 38), 42, -21.5, 0, .3, leg=.7); t.sf(t.bajo('R . . .', 38, vel=66), 45, -25, 0, .3)
     kit(t, {76: 'x.x.', 77: '.x.x'}, -30, pan=.3, vel=56); t.sf(t.golpes({38: 'x.oox.oo'}, [7, 15, 23, 31, 39, 46], 56, .5), 48, -31, .1, .3, 128, eq=('lp', 5500)); perc(t, 'x...', parche(60, .22, 1.4, .2, 900), -25, 0, .35); return t
+def aullido(r):
+    n = int(r.uniform(1.8, 2.8)*SR); x = np.arange(n)/n; f = r.uniform(300, 380)*(1+.55*np.sin(np.pi*np.minimum(1, x*1.5))**.7-.25*x); ph = TAU*np.cumsum(f*(1+.008*np.sin(TAU*5*np.arange(n)/SR)))/SR; return AMB.lejos((np.sin(ph)+.35*np.sin(2*ph)+.12*np.sin(3*ph))*np.sin(np.pi*x)**.6, r, 3.2, 1.1, 1800)
+@skin
+def lunalobo():
+    """Manada bajo la luna: chelos, coro grave, tambores y aullidos lejanos"""
+    t, A, B = V('lunalobo', 'colmillo', 1.02, rev=(3.2, .3, 4400), n=1)
+    t.sf(A, 42, -18.5, -.1, .5, oct=-1, leg=.95, nom='chelos'); t.sf(A, 53, -20.5, .15, .75, oct=-1, leg=.95, nom='coro'); t.sf(A, 60, -24, -.3, .6, oct=-1, leg=.92); t.sf(B, 40, -18.5, .1, .6, leg=.96, eq=SUAVE, nom='violín'); t.sf(B, 52, -21, 0, .85, leg=1, nom='voces'); t.sf(largo(B, 3), 60, -23, -.3, .6, oct=-1, leg=.95)
+    t.sf(t.arp('0 1 2 1 0 1 2 1 3 2 1 2', 50, vel=62, dur=.7), 48, -24, .35, .4, nom='cuerdas'); t.sf(t.comp('x-----------', 52, vel=54, dur=1.03), 49, -28, 0, .7, ancho=.8, eq=('lp', 1700)); t.sf(t.bajo('R - - - . R R - - 5 - .', 33), 43, -22.5, 0, .3)
+    t.sf(t.golpes({36: 'X..x..X..x.x', 43: '....xx....xx'}, vel=88), 116, -20.5, -.1, .5); perc(t, 'X.....X.....', parche(46, .36, 1.6, .2, 800), -21.5, 0, .4); perc(t, '..x..x..x.xx', parche(170, .1, 1.3, .5, 2400), -27, .45, .4); t.fondo(esparce(t.N, t.r, 11, aullido), -33, .7); t.fondo(viento(t.N, t.r, 180, 800, .4), -38); return t
+@skin
+def mechas2():
+    """Robots de asalto: guitarras, sintetizadores y pistones a compás"""
+    t, A, B = V('mechas2', 'abaco', .86, rev=(1.5, .18, 5600), human=.002)
+    Q = ('lp', 3600); t.syn(A, lambda m, d, v, r: pulsa(m, d+.15, v, r, 3200), -19, -.1, .35, eco=(3, .3, .3), nom='sintetizador'); t.sf(A, 29, -22, .25, .3, oct=-1, leg=.85, eq=Q, nom='guitarra'); t.sf(B, 29, -18.5, 0, .4, leg=.95, eq=Q, nom='guitarra solista'); t.sf(B, 61, -21.5, -.25, .45, oct=-1, leg=.88, eq=SUAVE, nom='metales'); t.sf(B, 48, -23.5, .3, .5, leg=.97)
+    ac5 = t.comp('Xx.xX.x', 45, dur=.5, vel=76); raiz = [q for q in ac5 if q[2] % 12 in (t.en(q[0])[0], (t.en(q[0])[0]+7) % 12)]; t.sf(raiz, 30, -24.5, -.55, .15, eq=('lp', 2800)); t.sf(raiz, 30, -24.5, .55, .15, eq=('lp', 2600), hu=.01)
+    t.syn(t.arp('0 1 2 3 2 1 2 0 1 2 3 2 1 3', 57, vel=54, paso=.5, dur=.6), lambda m, d, v, r: pulsa(m, d, v, r, 1500), -26, .4, .3, hu=.001); t.syn(t.bajo('R R . R R . R', 33), lambda m, d, v, r: junta(pulsa(m, d, v, r, 500), subg(m, d, v, r)), -20.5, 0, .02, leg=.8)
+    kit(t, {36: 'X..xX.x', 38: '..X..X.', 42: 'xxxxxxx'}, -22, 16, vel=76); perc(t, '....x..', tubo(150, .12), -28, .35, .4); perc(t, '..o....', ruidito(1200, 6000, .09, .02), -32, -.4, .4); return t
+@skin
+def ballena():
+    """A lomos de la ballena: cuerdas anchas, arpa, coro y su canto entre nubes"""
+    t, A, B = V('ballena', 'cefira', 1.04, rev=(4.4, .38, 5200), human=.01)
+    t.sf(A, 48, -18.5, 0, .65, leg=1.02, nom='cuerdas'); t.sf(A, 73, -22.5, .2, .8, leg=.98, nom='flauta'); t.sf(B, 52, -18.5, 0, .85, leg=1.02, nom='coro'); t.sf(B, 60, -21.5, -.2, .7, oct=-1, leg=.98, nom='trompas'); t.sf(B, 48, -22, .15, .7, leg=1.02)
+    t.sf(t.arp('0 1 2 3 4 5 6 5 4 3 4 3 2 3 2 1', 52, vel=54, paso=.5), 46, -23.5, .4, .65, nom='arpa'); cama(t, 49, -25.5, 55); t.sf(t.bajo('R - - - - - 5 -', 38, dur=1.03), 43, -23.5, 0, .45); t.syn(t.comp('x-------', 57, vel=64, dur=1), lambda m, d, v, r: colchon(m, d, v, r, 800, 1.1), -28, 0, .6, ancho=1)
+    perc(t, 'X.......', parche(46, .5, 1.3, .1, 500), -25, 0, .6); perc(t, '....x...', ruidito(300, 1400, .3, .25), -32, -.2, .7); t.fondo(esparce(t.N, t.r, 8, ballena_), -30, 1); t.fondo(viento(t.N, t.r, 240, 1300, .5), -35); return t
+ballena_ = motor.ballena
+@skin
+def voraces():
+    """Plantas con hambre: marimba, clarinete goloso, tambores de selva y mordiscos"""
+    t, A, B = V('voraces', 'cienaga', .92, swing=.16, rev=(2.0, .23, 5000))
+    t.sf(A, 12, -18.5, -.15, .4, oct=0, nom='marimba'); t.sf(A, 71, -20, .2, .45, leg=.7, oct=-1, nom='clarinete'); t.sf(A, 57, -24, -.3, .45, oct=-2, leg=.7); t.sf(B, 48, -19, 0, .5, leg=.97, nom='cuerdas'); t.sf(B, 59, -20.5, .25, .45, leg=.85, nom='trompeta con sordina'); t.sf(largo(B), 53, -24, -.25, .7, oct=-1)
+    t.sf(t.arp('0 2 1 3 2 1 3 2', 55, vel=60), 12, -24.5, .4, .4); t.sf(t.comp('..x..x.x', 57, dur=.4, vel=60), 45, -26, -.4, .4); t.sf(t.bajo('R - . R 5 . a .', 34), 58, -22, 0, .2, leg=.7); t.sf(t.bajo('R - . R 5 . a .', 36), 32, -24, 0, .15)
+    perc(t, 'X..x..x.', parche(66, .24, 1.5, .3, 1300), -21, 0, .35, vel=86); perc(t, 'x.xo.xxo', tek(270, .07), -26, -.45, .4); perc(t, '..x..x.x', parche(190, .09, 1.3, .6, 2800), -27, .45, .4); perc(t, 'oxoxoxox', ruidito(3500, 9000, .03, .01), -35, .3, .3, vel=54)
+    moc = lambda m, d, v, r: junta(tek(180, .04)(m, d, v, r), np.concatenate([np.zeros(int(.07*SR)), tek(300, .03)(m, d, v*.8, r)])); perc(t, '.......x', moc, -27, .3, .5, range(1, 16, 2)); t.fondo(esparce(t.N, t.r, 1.3, burbuja), -37, .4); t.fondo(grillos(t.N, t.r), -48); return t
+@skin
+def megalodon():
+    """Tiburón gigante: dos notas que se acercan, metales hondos y presión de fondo"""
+    t, A, B = V('megalodon', 'abisal', .86, rev=(3.0, .29, 4000))
+    t.sf(A, 57, -18.5, -.1, .5, oct=-1, leg=.93, nom='trombones'); t.sf(A, 42, -20.5, .2, .5, oct=-1, leg=1, nom='chelos'); t.sf(B, 52, -18.5, 0, .8, leg=1, nom='coro'); t.sf(B, 60, -20, -.2, .6, oct=-1, leg=.96, nom='trompas'); t.sf(largo(B, 3), 48, -23, .25, .6, leg=1)
+    G = []                                     # raíz y nota vecina, cada vez más juntas dentro de cada frase de cuatro compases
+    for b in range(t.c):
+        P = ['0.......', '0...0.1.', '0.1.0.1.', '01010101'][b % 4]
+        for i, c in enumerate(P):
+            if c != '.': R0 = cerca(t.en(b*t.n+i)[2], 34); G.append([b*t.n+i, .8, R0+(12 if c == '1' and b % 4 == 3 and i % 4 == 3 else 7 if c == '1' else 0), 84+3*(b % 4)])
+    t.sf(G, 43, -20, 0, .25, leg=.8, nom='acecho'); t.sf(G, 42, -23, .1, .3, leg=.8); cama(t, 44, -28, 53, eq=('lp', 2400)); t.syn(t.bajo('R - - - - - - -', 28, dur=1), subg, -23, 0, .05); t.sf(t.arp('0 2 3 2 0 2 3 2', 52, range(2, 16, 4), 56), 48, -26, .35, .5)
+    perc(t, 'X.....x.', parche(40, .45, 1.6, .15, 600), -21, 0, .45); t.sf(t.golpes({40: '....x.xx'}, [3, 7, 11, 15], 84), 116, -23, -.25, .5); perc(t, '...x....', tubo(105, .3), -31, .4, .9); t.fondo(esparce(t.N, t.r, 1.1, burbuja), -37, .5); t.fondo(np.stack([circ(c, ('lp', 420)) for c in mar(t.N, t.r)]), -34); return t
+@skin
+def avispas():
+    """Golpe de estado en la colmena: violines que pican, metales y un zumbido furioso"""
+    t, A, B = V('avispas', 'panal', .94, 'e>eb a>ab b>bb', ac='Cm Cm Fm Fm Gm Gm Cm Cm Ab Ab Fm Fm D7b Dm7b5 Gm Gm Fm Fm Cm Ab Ddim Ddim Gm G7'.replace('D7b', 'Dm7b5'), rev=(1.9, .22, 5600), n=3)
+    t.sf(A, 45, -18.5, -.15, .4, nom='pizzicato'); t.sf(A, 40, -20.5, .2, .45, leg=.6, eq=SUAVE, nom='violín'); t.sf(A, 13, -26, .4, .4); t.sf(B, 56, -18.5, .1, .5, leg=.9, eq=SUAVE, nom='trompeta'); t.sf(B, 48, -19.5, 0, .5, leg=1, nom='cuerdas'); t.sf(B, 57, -22.5, -.25, .5, oct=-1, leg=.92)
+    t.sf(t.arp('0 1 0 1 2 1 2 1 0 1 0 1 2 1 2 1', 58, vel=60, paso=.5, dur=.6), 48, -24, .35, .4, nom='enjambre'); t.sf(t.comp('x-------', 62, vel=56, dur=1.02), 44, -26.5, -.2, .5, ancho=.7, nom='trémolo'); t.sf(t.bajo('R . R 5 . R 5 a', 38), 58, -23, 0, .2, leg=.7); t.sf(t.bajo('R - R 5 - R 5 a', 38), 43, -23.5, 0, .2)
+    kit(t, {38: 'x.xoxoxo'}, -27.5, 48, .1, vel=64, eq=('lp', 5500)); perc(t, 'X..x..x.', parche(58, .2, 1.5, .2, 900), -22.5, 0, .3); perc(t, '..x...x.', tek(700, .025), -30, -.4, .3)
+    z = []; e = ola(t.N, t.r, .22); q = np.arange(t.N)/SR
+    for c in (0, 1): f = 186+26*np.sin(TAU*q*round(.45*t.L)/t.L)+9*np.sin(TAU*q*round(9*t.L)/t.L); f += round(f.mean()*t.L)/t.L-f.mean(); ph = TAU*np.cumsum(f)/SR; z.append(sum(np.sin(ph*k)/k**.7 for k in range(1, 11))*np.roll(e, int(c*t.N*.31))**2)
+    t.fondo(np.stack([circ(c, ('lp', 1900)) for c in z]), -34, .3); return t
+@skin
+def desayuno():
+    """Desayuno que se amotina: xilófono, tuba, banjo, cucharas y una tostadora que salta"""
+    t, A, B = V('desayuno', 'confite', .84, swing=.24, rev=(1.1, .14, 6400))
+    t.sf(A, 13, -18.5, -.15, .35, nom='xilófono'); t.sf(A, 71, -20.5, .2, .35, leg=.7, nom='clarinete'); t.sf(B, 57, -18.5, .1, .4, leg=.8, oct=-1, nom='trombón'); t.sf(B, 74, -21.5, -.3, .45, leg=.75, nom='flauta dulce'); t.sf(largo(B, 3), 10, -26, .4, .5)
+    t.sf(t.comp('.x.x.x.x', 62, ras=.008, dur=.4, vel=62), 105, -24.5, .4, .25, nom='banjo'); t.sf(t.comp('..x...x.', 59, dur=.35), 45, -26, -.4, .3); t.sf(t.bajo('R . 5 . R . 5 a', 36), 58, -21, 0, .2, leg=.6, nom='tuba')
+    kit(t, {36: 'X...X...', 38: '..x...xo'}, -25.5, 40, vel=68); cu = lambda m, d, v, r: modal([(2350*r.uniform(.97, 1.03), 1, .05), (3900, .6, .04), (6300, .3, .02)], .3)*v; perc(t, 'x.xoxxxo', cu, -31, .5, .3, vel=62); perc(t, '....x...', tubo(610, .1), -30, -.45, .35)
+    sal = lambda m, d, v, r: junta(modal([(1760, 1, .35), (3520, .4, .2)], 1)*v, tek(240, .05)(m, d, v, r)); perc(t, '......x.', sal, -29, .3, .5, [3, 7, 11, 15, 19]); return t
