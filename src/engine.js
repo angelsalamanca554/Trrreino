@@ -3,7 +3,7 @@
 (function (root) {
 'use strict';
 const G = {};
-G.VERSION = 12;
+G.VERSION = 13;
 /* las partidas empezadas con versiones anteriores, desde la 3, siguen valiendo y se juegan con sus reglas (s.v) */
 G.vale = v => v >= 3 && v <= G.VERSION;
 G.ENC = [9, 11]; // ★ por encontrar a la primera y a la segunda tribu rival, en partidas anteriores a la versión 7
@@ -166,7 +166,13 @@ const ST5 = {marea:2, colmillo:8, vispera:8, aurea:3, abaco:4, cefira:9, musgo:1
 const U11 = G.U11 = {huesudo:8, lente:5, espejo:2, rodante:7, escorpion:8, crisol:8, legionario:6, cerera:2, bala:6, escarabajo:7, helador:5, caracol:5, arponero:6, grifo:7, zangano:2}, N11 = G.N11 = {temploD:5, carD:3, inter:4, interT:5, aguijon:4}, U0 = {}, N0 = {}; let reglas = -1;
 /* y lo que vuelve a cambiar en la 12 */
 const U12 = G.U12 = {zangano:3, lente:4}, N12 = G.N12 = {pastelO:4};
-const pon = G.pon = v => { const n = v < 11 ? 0 : v < 12 ? 1 : 2; if (n === reglas) return; reglas = n; const que = (k, a, b, c) => n > 1 && k in c ? c[k] : n > 0 && k in b ? b[k] : a[k]; for (const k in {...U11, ...U12}) { if (!(k in U0)) U0[k] = U[k].c; U[k].c = que(k, U0, U11, U12); } for (const k in {...N11, ...N12}) { if (!(k in N0)) N0[k] = NX[k]; NX[k] = que(k, N0, N11, N12); } for (const [o, k, v] of [...E12(), ...Object.entries(M12).flatMap(([u, x]) => Object.entries(x).map(([k, v]) => [U[u], k, v]))]) { if (!Q0.has(o)) Q0.set(o, {}); const q = Q0.get(o); if (!(k in q)) q[k] = o[k]; o[k] = n > 1 ? v : q[k]; } };
+/* precios propios del 1 contra 1 (versión 13): p, tierra; c, mar de por medio. b, edificios; u, tropas */
+const DUELO = G.DUELO = {
+  p: {b: {carbonera: 6, horno: 5, totem: 5, carpa: 6, obrador: 9, villa: 7, templo: 23, monasterio: 6, cripta: 1, osario: 2, engranaje: 4, laboratorio: 7, musgal: 2, prisma: 4, claro: 7, arrecife: 3, perlera: 4, celda: 4, charca: 4, oasis: 8, iglu: 5, altar: 4, camara: 3}, u: {salamandra: 4, raptor: 4, arlequin: 3, zancudo: 4, caracol: 6, legionario: 7, murcielago: 2, rodante: 4, escorpion: 5, huesudo: 6}},
+  c: {b: {celda: 4, iglu: 6, arrecife: 8, perlera: 10, vivero: 13, lonja: 8, altar: 8, totem: 2, villa: 3, carpa: 3, teatro: 2, carbonera: 3, charca: 2, caldero: 3, prisma: 4, engranaje: 9, obrador: 7, oasis: 9}, u: {zangano: 4, helador: 6, manta: 4, calamar: 4, tiburon: 4, nutriero: 4, raptor: 2, legionario: 4, zancudo: 2, bala: 5, salamandra: 3}}};
+const duelo = G.duelo = s => s && s.v > 12 && s.players.length === 2 ? DUELO[s.tipo && G.TIPOS[s.tipo].mar ? 'c' : 'p'] : null;
+const pon = G.pon = (v, s) => { const D = duelo(s), n = v < 11 ? 0 : v < 12 ? 1 : D ? D === DUELO.p ? 3 : 4 : 2; if (n === reglas) return; for (const k in DU) { U[k].c = DU[k]; delete DU[k]; } reglas = n; const que = (k, a, b, c) => n > 1 && k in c ? c[k] : n > 0 && k in b ? b[k] : a[k]; for (const k in {...U11, ...U12}) { if (!(k in U0)) U0[k] = U[k].c; U[k].c = que(k, U0, U11, U12); } for (const k in {...N11, ...N12}) { if (!(k in N0)) N0[k] = NX[k]; NX[k] = que(k, N0, N11, N12); } for (const [o, k, v] of [...E12(), ...Object.entries(M12).flatMap(([u, x]) => Object.entries(x).map(([k, v]) => [U[u], k, v]))]) { if (!Q0.has(o)) Q0.set(o, {}); const q = Q0.get(o); if (!(k in q)) q[k] = o[k]; o[k] = n > 1 ? v : q[k]; } if (n > 2) for (const k in D.u) { DU[k] = U[k].c; U[k].c = D.u[k]; } };
+const DU = {};
 /* celdas y prismas, desde la primera tecnología (versión 12) */
 const Q0 = new Map(), M12 = G.M12 = {zangano:{hp:12, a:2.5}, reina:{hp:38, a:3.6}, espejo:{a:1.6, hp:17}, lente:{hp:12}}, E12 = () => [[B.celda, 'tech', 'organizacion'], [B.jalea, 'tech', 'agricultura'], [B.prisma, 'tech', 'organizacion'], [B.faro, 'tech', 'agricultura'],
   [TRIBES.panal, 'tn', {...TRIBES.panal.tn, organizacion: ['Apicultura', 'Celdas y recoger fruta'], agricultura: ['Jalea real', 'Colmena real'], construccion: ['Construcción', 'Quemar bosque']}],
@@ -754,7 +760,7 @@ G.income = (s, p) => { const x = G.extras(s, p); let n = G.citiesOf(s, p).reduce
 G.sources = (s, p) => { const o = {...G.extras(s, p)}; for (const c of G.citiesOf(s, p)) { const q = G.cityParts(s, c); for (const k in q) o[k] = (o[k] || 0) + q[k]; } return o; };
 function marketLvl(s, t) { const p = ownerOf(s, t); let n = 0; for (const x of G.topo(s.N).nbr[t]) if (['serreria', 'molino', 'forja'].includes(s.imp[x]) && ownerOf(s, x) === p) n += s.lvl[x]; return Math.min(8, n); }
 G.marketLvl = marketLvl;
-G.buildCost = function (s, p, k) { let c = s.v < 6 && C5[k] || s.v < 10 && C9[k] || s.v < 11 && C10[k] || s.v < 12 && C11[k] || B[k].c; if (k === 'puerto' && s.v > 9 && s.tipo && G.TIPOS[s.tipo].mar) c = 5; if (s.v > 10 && DM[k] && s.players.length === 2 && s.tipo && G.TIPOS[s.tipo].mar) c = DM[k]; if (k === 'camino' && G.isPas(s, p, 'aurea')) c = s.v > 10 ? NX.caminoA : 2; if (B[k].tem && G.isPas(s, p, 'cefira')) c -= ec(s).temploD; if (k === 'inundar' && has(s, p, 'construccion')) c = 1; return c; };
+G.buildCost = function (s, p, k) { let c = s.v < 6 && C5[k] || s.v < 10 && C9[k] || s.v < 11 && C10[k] || s.v < 12 && C11[k] || B[k].c; if (k === 'puerto' && s.v > 9 && s.tipo && G.TIPOS[s.tipo].mar) c = 5; { const d = duelo(s); if (d && d.b[k] !== undefined) c = d.b[k]; } if (s.v > 10 && s.v < 13 && DM[k] && s.players.length === 2 && s.tipo && G.TIPOS[s.tipo].mar) c = DM[k]; if (k === 'camino' && G.isPas(s, p, 'aurea')) c = s.v > 10 ? NX.caminoA : 2; if (B[k].tem && G.isPas(s, p, 'cefira')) c -= ec(s).temploD; if (k === 'inundar' && has(s, p, 'construccion')) c = 1; return c; };
 function adjCount(s, p, t, k) { return G.topo(s.N).nbr[t].filter(x => s.imp[x] && (Array.isArray(k) ? k.includes(s.imp[x]) : s.imp[x] === k) && ownerOf(s, x) === p).length; }
 const nivAdj = (s, p, t, b) => Math.min(b.max || 99, adjCount(s, p, t, b.adj) * b.mul);
 /* ---------- Edificios que dependen de lo que los rodea (versión 11) ---------- */
@@ -997,7 +1003,7 @@ function area(s, u, t, skip, ev, k, name) { const hit = []; for (const x of G.to
 /* encuentros: la primera vez que ves tropas, ciudades o territorio de cada rival */
 function encuentra(s, ev) { for (let p = 0; p < s.players.length; p++) { const m = s.met[p]; if (m.length > 1 || !s.players[p].alive) continue; const ex = s.players[p].ex; for (let q = 0; q < s.players.length; q++) { if (amigo(s, q, p) || m.includes(q)) continue; let ve = s.units.some(u => u.o === q && G.seen(s, u, p)); if (!ve) for (let t = 0; t < s.own.length && !ve; t++) ve = ex[t] && s.own[t] >= 0 && s.cities[s.own[t]].o === q; if (ve) { const n = s.v > 6 ? G.premioEnc(s, q) : G.ENC[m.length]; if (s.v > 6) (s.players[p].enc = s.players[p].enc || []).push(n); m.push(q); s.players[p].stars += n; ev.push({x: 'conoce', p, q, n}); } } } }
 G.sabe = (s, p, q) => !s.met || !!s.over || amigo(s, p, q) || s.met[p].includes(q);
-G.apply = function (s, act, ev) { pon(s.v); ev = ev || []; const p = s.cur, r = aplica(s, act, ev); if (!r && s.met && act[0] !== 'L') encuentra(s, ev); if (!r && s.v > 5 && !s.over) { if (act[0] === 'A') s.players[p].paz = -1; hazanas(s, p); } return r; };
+G.apply = function (s, act, ev) { pon(s.v, s); ev = ev || []; const p = s.cur, r = aplica(s, act, ev); if (!r && s.met && act[0] !== 'L') encuentra(s, ev); if (!r && s.v > 5 && !s.over) { if (act[0] === 'A') s.players[p].paz = -1; hazanas(s, p); } return r; };
 function aplica(s, act, ev) {
   if (s.over) return 'La partida ha terminado';
   ev = ev || []; EV = ev; ATACA = act[0] === 'A' ? act[1] : -1; const p = s.cur, P = s.players[p], [k, a, b] = act, tp = G.topo(s.N);

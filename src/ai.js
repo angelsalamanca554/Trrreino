@@ -148,9 +148,9 @@ function* piensa(s) { const p = s.cur, H = AI.H || 2, ve = w => { const c = supo
 function planea(s) { const g = piensa(s); let r; do r = g.next(); while (!r.done); return r.value; }
 
 /* Juega el turno entero sobre s. Devuelve la lista de acciones. onAct(acción, efectos) es opcional. */
-AI.turn = function (s, onAct) { G.pon(s.v); const n = s.players[s.cur].niv; return juega(s, n === 'pro' ? planea(s) : (AI.W || FORMAS)[n] || BASE, onAct); };
+AI.turn = function (s, onAct) { G.pon(s.v, s); const n = s.players[s.cur].niv; return juega(s, n === 'pro' ? planea(s) : (AI.W || FORMAS)[n] || BASE, onAct); };
 /* lo mismo sin congelar la pantalla: entre plan y plan deja respirar al móvil */
-AI.turnoSuave = async function (s, pausa) { G.pon(s.v); if (s.players[s.cur].niv !== 'pro') return AI.turn(s); const g = piensa(s); let r; for (;;) { r = g.next(); if (r.done) break; await pausa(); } return juega(s, r.value); };
+AI.turnoSuave = async function (s, pausa) { G.pon(s.v, s); if (s.players[s.cur].niv !== 'pro') return AI.turn(s); const g = piensa(s); let r; for (;;) { r = g.next(); if (r.done) break; await pausa(); } return juega(s, r.value); };
 function juega(s, w, onAct) { W = w;
   const p = s.cur, acts = [], run = a => { const ev = []; const e = G.apply(s, a, ev); if (!e) { acts.push(a); if (onAct) onAct(a, ev); } return e; };
   let c = ctx(s, p); for (const m of c.mine) while (m.pend.length) run(['L', m.id, m.pend[0] >= 5 || (m.pend[0] === 3 && !(c.threat[m.id] > 2)) ? 1 : 0]);
