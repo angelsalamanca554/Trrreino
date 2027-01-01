@@ -3,7 +3,7 @@
 (function (root) {
 'use strict';
 const G = {};
-G.VERSION = 13;
+G.VERSION = 14;
 /* las partidas empezadas con versiones anteriores, desde la 3, siguen valiendo y se juegan con sus reglas (s.v) */
 G.vale = v => v >= 3 && v <= G.VERSION;
 G.ENC = [9, 11]; // ★ por encontrar a la primera y a la segunda tribu rival, en partidas anteriores a la versión 7
@@ -832,7 +832,7 @@ G.buildCheck = function (s, p, t, k) {
   const b = B[k], c = s.own[t] < 0 ? null : s.cities[s.own[t]], e = s.terr[t], T = TRIBES[s.players[p].tribe];
   if (cityAt(s, t) || s.vil[t]) return null; if ((b.tr && b.tr !== s.players[p].tribe) || (T.no && T.no.includes(k)) || (b.v && s.v < b.v)) return null;
   if (b.mon) { const P = s.players[p]; return s.v < 6 || !c || c.o !== p || !(P.haz || []).includes(k) || (P.mon || []).includes(k) || s.imp[t] || s.road[t] || s.cub[t] === 'marisma' || !(suelo(s, t) === 'campo' || e === 'agua') || (unitAt(s, t) && !amigo(s, unitAt(s, t).o, p)) ? null : ''; }
-  if (k === 'camino') { if (isWater(s, t) || s.road[t] || s.imp[t] === 'villa') return null; if (e === 'monte' && !has(s, p, 'escalada')) return null; if (c && c.o !== p) return null; if (!s.players[p].ex[t]) return null;
+  if (k === 'camino') { if (isWater(s, t) || s.road[t] || s.imp[t] === 'villa') return null; if (e === 'monte' && (s.v > 13 || !has(s, p, 'escalada'))) return null; /* desde la 14 no hay caminos en la montaña */ if (c && c.o !== p) return null; if (!s.players[p].ex[t]) return null;
     if (!c && !G.topo(s.N).nbr[t].some(x => s.road[x] || ownerOf(s, x) === p)) return null; }
   else { if (!c || c.o !== p) return null;
     if (b.dem) { if (!s.imp[t]) return null; }

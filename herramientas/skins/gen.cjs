@@ -17,7 +17,7 @@ let LIBRE=1e9;function saca(fn,S,o={}){LIBRE=1e9;F=[];M=[1,0,0,0,0,1,0,0,0,0,1,0
  return{W,H:Hh,D,ox:-x0*S,oy:-y0*S}}
 const mide=fn=>{F=[];M=[1,0,0,0,0,1,0,0,0,0,1,0];ST_=P=STYLES.tallado;fn();let r=0,h=0;for(const f of F)for(const p of f.p){r=Math.max(r,Math.abs(p[0]),Math.abs(p[2]));h=Math.max(h,p[1])}F=[];return[r,h]};
 `;
-const piezas=['ayuda.js','s1.js','s2.js','s3.js','s4.js','s5.js','monturas.js'].map(f=>fs.readFileSync(__dirname+'/'+f,'utf8')).join('\n');
+const piezas=['ayuda.js','s1.js','s2.js','s3.js','s4.js','s5.js','monturas.js','redisenos.js'].map(f=>fs.readFileSync(__dirname+'/'+f,'utf8')).join('\n');
 /* las premium: p0 a p5 son los dibujos de la galería y monturas.js y monturas2.js lo que les falta. Solo salen las que tienen montura, que son las de LISTA */
 const LISTA='kraken midas titanes ventisca maldito alien fenixg inframundo unicornios ajedrez vacio lunalobo mechas2 voraces ballena megalodon avispas desayuno'.split(' ');
 const lee=L=>L.map(f=>fs.readFileSync(__dirname+'/premium/'+f+'.js','utf8')).join('\n'),premium='{'+lee(['p0','p1','p2','p3','p4','monturas'])+'\n{'+lee(['p5','monturas2'])+'}}\nfor(const k in SK_)if(!EX[k])delete SK_[k];\n';
@@ -42,7 +42,7 @@ const baston=([c,z,tipo])=>()=>{haft(-10,16,c,1.3);const y=20;
  if(tipo==='sol'){giro(8,(x,q)=>sq([x*4,y+3+q*4,0],[x*8.4,y+3+q*8.4,0],1.2,GOLD,.1));b(0,y+3,0,7,7,3,z,GL)}
  else if(tipo==='farol'){sq([0,16,0],[5,21,0],1,c);b(5,15,0,6,7,6,z,GL);b(5,19.4,0,7,1.6,7,mix(c,-.2));b(5,11,0,7,1.4,7,mix(c,-.2))}
  else if(tipo==='antena'){at({p:[0,18,0],rx:.7},()=>cy(0,0,0,1.6,4,DS,6));b(0,23,2,3.6,3.6,3.6,z,GL)}
- else if(tipo==='luna'){giro(9,(x,q,i)=>{if(i<7){const a=.9+i*.72,d=a+.72;sq([Math.cos(a)*6,y+4+Math.sin(a)*6,0],[Math.cos(d)*6,y+4+Math.sin(d)*6,0],1.6,GOLD)}});b(0,y+4,0,4,4,4,z,GL)}
+ else if(tipo==='rayoV'){cy(0,15,0,3.4,2,'#eef2f6',2.6);cy(0,17.4,0,2.8,2,'#eef2f6',2);zig(0,29,0,.9,z)} else if(tipo==='luna'){giro(9,(x,q,i)=>{if(i<7){const a=.9+i*.72,d=a+.72;sq([Math.cos(a)*6,y+4+Math.sin(a)*6,0],[Math.cos(d)*6,y+4+Math.sin(d)*6,0],1.6,GOLD)}});b(0,y+4,0,4,4,4,z,GL)}
  else if(tipo==='estrella'){giro(5,(x,q)=>sq([0,y+3,0],[x*8,y+3+q*8,0],2.6,z,.2,1),1.571)}
  else if(tipo==='flor'){giro(6,(x,q)=>b(x*5,y+3+q*5,0,5.4,5.4,2,z,RW));b(0,y+3,.8,5,5,2.6,GOLD,GL)}
  else if(tipo==='hoja'){at({p:[0,y+3,0]},()=>{giro(5,(x,q)=>sq([0,0,0],[x*8,q*8,0],2.8,z,.4),1.571)});b(0,y-1,0,3,4,3,'#c93a24')}

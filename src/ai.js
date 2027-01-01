@@ -132,7 +132,7 @@ function econ(s, p, c, run) {
     if (can !== top && !threat && top.r > can.r * 1.35 && top.c <= P.stars + inc && top.c > P.stars - can.c + inc) break; // ahorra para el siguiente turno
     if (run(can.a)) break; } }
 function roadPath(s, p, a, b) { const tp = G.topo(s.N), pr = {[a]: -1}, q = [a]; for (let h = 0; h < q.length; h++) { const t = q[h]; if (t === b) { const o = []; let x = t; while (x !== -1) { if (!G.cityAt(s, x) && !s.road[x]) o.unshift(x); x = pr[x]; } return o; }
-  for (const n of tp.nbr[t]) if (pr[n] === undefined && !G.isWater(s, n) && !s.vil[n] && (s.terr[n] !== 'monte' || G.has(s, p, 'escalada')) && (G.ownerOf(s, n) < 0 || G.ownerOf(s, n) === p) && s.players[p].ex[n]) { pr[n] = t; q.push(n); } } return null; }
+  for (const n of tp.nbr[t]) if (pr[n] === undefined && !G.isWater(s, n) && !s.vil[n] && (s.terr[n] !== 'monte' || s.v < 14 && G.has(s, p, 'escalada')) && (G.ownerOf(s, n) < 0 || G.ownerOf(s, n) === p) && s.players[p].ex[n]) { pr[n] = t; q.push(n); } } return null; }
 
 /* ---------- Niveles ---------- */
 G.NIVELES = {facil: 'Fácil', normal: 'Normal', pro: 'Pro'};

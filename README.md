@@ -6,7 +6,8 @@ Juego web de estrategia por turnos de dos a cuatro jugadores, en el móvil (Andr
 
 ## Cómo está hecho
 
-- `src/`: el juego. `engine.js` son las reglas, `ai.js` los bots, `net.js` la conexión entre móviles, `draw.js` y `draw2.js` el tablero, `mapa3d.js` las montañas, bosques, recursos, edificios y ciudades en bloques 3D, `skins.js` y `skins-datos.js` las skins, `sonido.js` los sonidos (sintetizados), `musica.js` la música de cada tribu, `tropas.js` las láminas de las tropas talladas, `info.js` los textos de las fichas y `ui.js` las pantallas.
+- `src/`: el juego. `engine.js` son las reglas, `ai.js` los bots, `net.js` la conexión entre móviles, `draw.js` y `draw2.js` el tablero, `mapa3d.js` las montañas, bosques, recursos, edificios y ciudades en bloques 3D, `skins.js` y `skins-datos.js` las skins, `sonido.js` los sonidos (sintetizados), `musica.js` la música de cada tribu, `tropas.js` las láminas de las tropas talladas, `info.js` los textos de las fichas, `tutorial.js` las lecciones para aprender a jugar y `ui.js` las pantallas.
+- El tutorial son diez lecciones sobre mapas preparados. No sabe cómo es la interfaz: lo que señala se lo pide a la tabla `SITIO`, en `ui.js`. Al cambiar los menús hay que revisar esa tabla y pasar `herramientas/tutorial/juega.py`, que las juega tocando solo lo que el tutorial señala (`python3 juega.py 390 844 1,2,3`, con `public/` servido en el puerto 8123).
 - `public/`: lo que se publica. Lo genera `python3 build.py` a partir de `src/`: un único `index.html` más los iconos y el manifiesto para instalarlo en el móvil.
 - `netlify/functions/api.mjs`: el servidor de salas. Guarda las partidas en Netlify Blobs, sin base de datos aparte.
 - `netlify/lib/perfiles.mjs`: los perfiles. Nombre y contraseña (cifrada con scrypt), monedas, tribus compradas e historial. Al acabar una sala, el servidor repite la partida con las reglas del juego para comprobar quién ha ganado. Arriba del todo están las monedas iniciales, el precio de cada tribu; lo que se lleva cada puesto (entre tres personas 2, 1 y 0; en duelo 2 y 0; por parejas 2 a cada ganador; contra bots normales o pro, 1 por ganar; contra bots fáciles y en un mismo móvil, nada) está en `G.PREMIOS`, en `src/engine.js`.
@@ -31,3 +32,13 @@ El juego es determinista: por la red solo viajan las jugadas, y cada móvil calc
 Netlify publica solo cada cambio de la rama `main`. No hay que rellenar nada: `netlify.toml` lo indica todo.
 
 Las letras del juego son Lilita One y Baloo 2 (licencia SIL Open Font), metidas dentro de `src/index.html`.
+
+## La 2.0
+
+- **Interfaz Bloques**: `src/bloques.css` viste todas las pantallas; el color lo pone `TRI_VISTA.tema` (`src/vista.js`) según la tribu o la skin. La tribu en 3D del selector es `TRI_VISTA.losa`.
+- **Tropas en 3D y animaciones**: el motor está en `src/tres/` y `src/teatro.js` decide qué animación toca con cada jugada y la encaja en las casillas. Si el móvil no llega, baja la calidad y después vuelve al dibujo de siempre; también se quita en el menú («Tropas animadas»).
+- **Sonidos**: `public/son/`, los programa `src/tres/sonido.js` en sincronía con cada animación. Al tomar una ciudad suena la canción de la tribu.
+- **Reglas 14**: no se hacen caminos en las montañas. Las partidas empezadas antes siguen con sus reglas.
+- **Skins cambiadas**: bomberos → voltio, disco → planetas, magia → horrores, mariposas → escarabajos. Quien tenía la vieja tiene la nueva (`CAMBIO` en `netlify/lib/perfiles.mjs`, `vieja` en `src/skins.js`).
+- **Subir de nivel**: «Mirar el mapa antes» cierra la ventana y deja pasear; no se puede jugar hasta elegir (`mira` en `src/ui.js`).
+- **Pruebas**: `herramientas/tutorial/juega.py` juega las lecciones tocando solo lo señalado; `partida.py` juega partidas enteras; `cmp.cjs` compara las reglas viejas con las nuevas.

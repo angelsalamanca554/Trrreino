@@ -7,7 +7,7 @@ S.on = () => on; S.pon = v => { on = v; try { localStorage.setItem('tri.sonido',
 S.ctx = () => abre() && C; S.mira = () => C; /* lo comparte la música */
 const abre = () => { if (!C) { const A = root.AudioContext || root.webkitAudioContext; if (!A) return false; C = new A(); const k = C.createDynamicsCompressor(); M = C.createGain(); M.gain.value = .5; M.connect(k); k.connect(C.destination); ruido = C.createBuffer(1, C.sampleRate, C.sampleRate); const d = ruido.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } if (C.state !== 'running') C.resume().catch(() => 0); return true; };
 /* el móvil solo deja sonar después del primer toque */
-['pointerdown', 'keydown'].forEach(e => addEventListener(e, () => { if (on) try { abre(); } catch (x) {} }, true));
+['pointerdown', 'pointerup', 'click', 'keydown'].forEach(e => addEventListener(e, () => { if (on) try { abre(); } catch (x) {} }, true));
 document.addEventListener('visibilitychange', () => { if (C) (document.hidden ? C.suspend() : on ? C.resume() : Promise.resolve()).catch(() => 0); });
 const env = (t, a, d, v) => { const g = C.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); g.connect(M); return g; };
 /* nota: de f a f2 en d segundos; golpe: ruido filtrado */

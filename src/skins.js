@@ -4,7 +4,7 @@
 (function (root) {
 'use strict';
 const D = root.TRI_DRAW, G = root.TRI, K = root.TRI_SKINS || {}, Z = D.piezas, BIO = D.BIO, IM = {}, PIDE = {}, CS = {}, Q = 2.5;
-const S = root.TRI_SKIN = {todas: K, ids: Object.keys(K).filter(k => !K[k].no), de: t => Object.keys(K).filter(k => K[k].t === t && !K[k].no), precio: k => K[k].p || 2, vale: (k, t) => Object.hasOwn(K, String(k)) && K[k].t === t, lista: k => !!IM[k],
+const S = root.TRI_SKIN = {/* las cuatro que se cambiaron en la 2.0 */ vieja: {bomberos: 'voltio', disco: 'planetas', magia: 'horrores', mariposas: 'escarabajos'}, hoy: k => S.vieja[k] || k, todas: K, ids: Object.keys(K).filter(k => !K[k].no), de: t => Object.keys(K).filter(k => K[k].t === t && !K[k].no), precio: k => K[k].p || 2, vale: (k, t) => Object.hasOwn(K, String(k)) && K[k].t === t, lista: k => !!IM[k],
   url: (k, m) => 'skins/' + k + (m ? '-m' : '') + '.webp',
   /* descarga la lámina de una skin; si falla, la tribu se queda con su aspecto de siempre */
   carga: k => PIDE[k] = PIDE[k] || new Promise(ok => { const i = new Image(); i.onload = () => { IM[k] = i; ok(true); }; i.onerror = () => { delete PIDE[k]; ok(false); }; i.src = S.url(k); })};
@@ -13,7 +13,7 @@ if (K.cinemudo) { Z.ANI.cinemudo = () => Z.bicho({c: '#e8e8ea', cu: 14, l: 12, c
 let puesta = {};
 /* aspecto que toca para una tribu: su skin si la lleva y ya ha cargado */
 const look = D.look = t => { const k = puesta[t]; return k && IM[k] ? k : t; };
-D.viste = (ps, al) => { puesta = {}; for (const p of ps || []) if (S.vale(p.skin, p.tribe)) { puesta[p.tribe] = p.skin; if (!IM[p.skin]) S.carga(p.skin).then(ok => { if (ok && al) al(); }); } };
+D.viste = (ps, al) => { puesta = {}; for (const p of ps || []) if (S.vieja[p.skin]) p.skin = S.vieja[p.skin]; for (const p of ps || []) if (S.vale(p.skin, p.tribe)) { puesta[p.tribe] = p.skin; if (!IM[p.skin]) S.carga(p.skin).then(ok => { if (ok && al) al(); }); } };
 D.sello = () => Object.keys(puesta).map(look).join('.');
 const corta = (k, r, f) => { const id = k + r[0] + '_' + r[1]; let c = CS[id]; if (!c) { c = CS[id] = document.createElement('canvas'); c.width = r[2]; c.height = r[3]; c.getContext('2d').drawImage(IM[k], r[0], r[1], r[2], r[3], 0, 0, r[2], r[3]); c.w = r[2] * f; c.h = r[3] * f; c.ax = r[4] * f; c.ay = r[5] * f; } return c; };
 /* ---------- Movimiento ---------- las premium traen, además de la lámina quieta, una tira de NF fotogramas por nivel de ciudad y otra para el gigante.

@@ -197,12 +197,13 @@ def setas():
     perc(t, 'x...x.x.', parche(94, .12, 1.4, .2, 1200), -27, 0, .3); perc(t, '..x....x', lambda m, d, v, r: burbuja(np.random.default_rng(int(r.integers(4))))*v, -30, -.45, .5); kit(t, {76: '...x..x.'}, -34, pan=.4, vel=52); t.fondo(grillos(t.N, t.r), -46); t.fondo(esparce(t.N, t.r, 2, gota), -41, .8); return t
 # ---------- Panal
 @skin
-def mariposas():
-    """Jardín en primavera: flautas, arpa y cuerdas ligeras"""
-    t, A, B = V('mariposas', 'panal', 1.18, rev=(2.2, .25, 6400), n=3)
-    t.sf(A, 73, -18.5, .1, .55, leg=.85, nom='flauta'); t.sf(A, 46, -21.5, -.3, .5, nom='arpa'); t.sf(B, 48, -18.5, 0, .55, leg=1, nom='cuerdas'); t.sf(B, 68, -23, .3, .5, leg=.96); t.sf(largo(B), 8, -26, -.4, .7, oct=1)
-    t.sf(t.arp('0 1 2 3 4 3 2 1', 60, vel=56), 46, -25, .4, .55); t.sf(t.comp('x.......', 62, vel=56), 45, -27, -.4, .4); cama(t, 49, -28, 60); t.sf(t.bajo('R - - . 5 - - .', 41), 43, -24, 0, .35); t.sf(t.arp('7 6 5 4 5 6 7 8 7 6 5 4 5 6 7 8', 62, [3, 7, 11, 15, 19, 23], 46, .5), 72, -30, .45, .7, leg=.7)
-    kit(t, {81: 'x...o...'}, -35, pan=.5, vel=50); perc(t, 'oxoxoxox', ruidito(5000, 12000, .02, .008), -37, -.4, .3, vel=50); t.fondo(esparce(t.N, t.r, 3, lambda r: AMB.pajaros(r, int(r.integers(4)))), -40, .7); return t
+def escarabajos():
+    """Marcha de caparazones: marimba, kalimba y tambores de tronco"""
+    t, A, B = V('escarabajos', 'panal', 1.06, 'e>eb b>bb', rev=(1.5, .19, 5200), human=.006, n=3)
+    t.sf(A, 12, -18, -.1, .35, nom='marimba'); t.sf(A, 108, -22, .35, .4, nom='kalimba'); t.sf(B, 70, -19, .1, .4, leg=.82, nom='fagot'); t.sf(B, 12, -20.5, -.25, .35); t.sf(largo(B), 75, -24, .4, .6, leg=.9, nom='flauta de caña')
+    t.sf(t.arp('0 2 1 2 0 2 1 2', 55, vel=58, dur=.5), 12, -25.5, .45, .35); t.sf(t.comp('..x...x.', 57, dur=.3, vel=58), 45, -27, -.4, .3); t.sf(t.bajo('R . . 5 R . 3 .', 36), 32, -21.5, 0, .12, nom='contrabajo')
+    perc(t, 'X..xX.x.', parche(74, .22, 1.5, .28, 1300), -21.5, 0, .35); perc(t, '..x..x.x', tek(300, .05), -27, -.35, .35); kit(t, {75: 'x..x..x.', 77: '..x...x.'}, -30, pan=.4, vel=60); kit(t, {70: 'oxoxoxox'}, -33, pan=-.5, vel=52); perc(t, '.......x', lambda m, d, v, r: gota(r)*v, -33, .3, .5)
+    t.fondo(esparce(t.N, t.r, 4, lambda r: AMB.pajaros(r, int(r.integers(4)))), -43, .7); return t
 @skin
 def versalles():
     """Baile en palacio: clave, violines y oboe barrocos"""
@@ -212,12 +213,14 @@ def versalles():
     perc(t, 'x.......', parche(90, .25, 1.1, .1, 900), -30, 0, .4, range(0, 24, 2)); return t
 # ---------- Brasa
 @skin
-def bomberos():
-    """Salida de emergencia: metales, bajo con garbo y campana del camión"""
-    t, A, B = V('bomberos', 'brasa', .8, rev=(1.3, .16, 5600))
-    t.sf(A, 61, -18.5, -.1, .4, leg=.75, eq=SUAVE, nom='metales'); t.sf(A, 66, -22.5, .3, .4, oct=0, leg=.85, nom='saxo'); t.sf(B, 56, -18.5, .1, .4, leg=.85, eq=SUAVE, nom='trompeta'); t.sf(B, 57, -21.5, -.3, .4, oct=-1, leg=.9); t.sf(t.comp('...x..x.', 57, dur=.4), 61, -27, .35, .35, eq=('lp', 4000))
-    t.sf(t.comp('.xo.x.xo', 60, ras=.006, dur=.3), 28, -26, -.45, .2, bank=8); t.sf(t.bajo('R . R 8 . R 5 a', 33), 33, -20.5, 0, .05, leg=.75); t.sf(t.comp('x-..x-..', 57, dur=.7, vel=58), 16, -28, .4, .25)
-    kit(t, {36: 'X..x.xx.', 38: '..X...X.', 42: 'xxxxxxx.', 46: '.......x'}, -23.5, 8, vel=74); perc(t, 'x.......', lambda m, d, v, r: modal([(1245, 1, .5), (2490, .7, .35), (3740, .5, .2), (5400, .2, .1)], 1.8)*v, -31, .45, .5, range(1, 16, 2)); t.fondo(esparce(t.N, t.r, .12, chispa), -43, .2); return t
+def voltio():
+    """Tormenta negra: coro grave, cuerdas en trémolo, guitarra sucia, timbales y truenos de verdad"""
+    from premium import trueno
+    t, A, B = V('voltio', 'brasa', .84, rev=(3.0, .3, 5200), human=.005)
+    t.sf(A, 30, -21, -.1, .45, oct=-1, leg=.9, eq=('lp', 3200), nom='guitarra sucia'); t.sf(A, 44, -21, .3, .6, leg=1, nom='cuerdas en trémolo'); t.sf(B, 52, -19, 0, .8, leg=1, nom='coro'); t.sf(B, 58, -23, -.3, .5, oct=-1, leg=.95, nom='tuba'); t.syn(largo(B, 3), theremin, -27, .35, .7, nom='zumbido')
+    t.sf(t.arp('0 . 0 1 0 . 2 1 0 . 0 1 0 . 3 2', 50, vel=62, paso=.5, dur=.35), 45, -26, .4, .4); cama(t, 48, -29, 48, eq=('lp', 1800)); t.sf(t.bajo('R R . R R . R 5', 31), 38, -20, 0, .05, leg=.55, eq=('lp', 1600), nom='bajo que gruñe')
+    perc(t, 'X..x..X.', parche(58, .34, 1.5, .3, 1200), -22, 0, .5); perc(t, '...x...x', parche(92, .2, 1.4, .3, 1700), -27, .3, .5); kit(t, {36: 'X.....X.', 38: '....X...'}, -24, 24, vel=72); perc(t, '..x...x.', lambda m, d, v, r: ruidito(2500, 11000, .05, .01)(m, d, v, r), -33, .4, .3)
+    t.fondo(esparce(t.N, t.r, 5.5, trueno), -29, .6); t.fondo(esparce(t.N, t.r, .6, chispa), -40, .3); t.fondo(viento(t.N, t.r, 120, 600, .2), -38); return t
 @skin
 def fuegoazul():
     """Volcán de noche: metalófonos de gamelán y gongs hondos"""
@@ -257,12 +260,12 @@ def mansion():
     kit(t, {77: 'x.....', 76: '...x..'}, -29, pan=.4, vel=64, rev=.5); perc(t, 'x.....', parche(54, .3, 1.3, .1, 600), -26, 0, .4); t.sf(t.lee('a3:6', 6)+t.lee('a3:6', 22), 14, -31, -.45, 1); t.fondo(viento(t.N, t.r, 200, 850, .8), -36); t.fondo(esparce(t.N, t.r, 9, lambda r: AMB.maderas(r, 0)), -39, .6); return t
 # ---------- Prisma
 @skin
-def disco():
-    """Bola de espejos: bombo a negras, bajo en octavas y violines"""
-    t, A, B = V('disco', 'prisma', .88, rev=(1.4, .17, 6500), human=.004)
-    t.sf(A, 48, -18.5, 0, .45, leg=.95, nom='violines'); t.sf(A, 11, -23, .3, .45); t.sf(B, 61, -19.5, -.1, .4, leg=.8, eq=SUAVE, nom='metales'); t.sf(B, 48, -20, .1, .45, oct=0, leg=.97); t.syn(largo(B, 3), cristal, -26, .4, .6, eco=(3, .35, .4), nom='campanas')
-    t.sf(t.comp('.xx..xx.', 62, ras=.005, dur=.3), 27, -25, -.5, .2, nom='guitarra funk'); t.sf(t.comp('x--x--x-', 60, vel=58, dur=.8), 4, -25, .4, .25, trem=(5, .3)); t.sf(t.bajo('R 8 R 8 R 8 R 8', 32), 33, -20.5, 0, .03, leg=.7, nom='bajo')
-    kit(t, {36: 'X.X.X.X.', 38: '..X...X.', 42: 'x.x.x.x.', 46: '.x.x.x.x'}, -22.5, 8, vel=74); kit(t, {39: '..x...x.'}, -29, pan=.15, vel=66); kit(t, {54: 'oxoxoxox'}, -34, pan=.5, vel=52); return t
+def planetas():
+    """Las esferas girando: theremin, celesta y un colchón que da vueltas"""
+    t, A, B = V('planetas', 'prisma', 1.16, rev=(4.4, .36, 6400), human=.006)
+    t.syn(A, theremin, -18, .05, .7, nom='theremin'); t.sf(A, 8, -22.5, -.35, .7, eco=(3, .35, .4), nom='celesta'); t.sf(B, 48, -19, 0, .7, leg=1.02, nom='cuerdas'); t.sf(B, 8, -23, .3, .7, oct=1); t.syn(largo(B, 3), cristal, -25, -.4, .8, eco=(3, .4, .4), nom='estrellas')
+    t.sf(t.arp('0 1 2 4 3 2 1 2', 60, vel=54), 46, -24.5, .4, .65, nom='arpa'); cama(t, 89, -31, 55, pan=-.2); cama(t, 91, -28, 62, pan=.3); t.sf(t.bajo('R - - - 5 - - -', 36, dur=1.02), 43, -23, 0, .4, nom='contrabajos'); t.syn(t.arp('5 . . 7 . . 6 .', 72, [(6, 18)], 46), cristal, -31, .5, .9, eco=(3, .4, .4))
+    perc(t, 'x...o...', parche(52, .5, 1.2, .1, 700), -25, 0, .5); kit(t, {81: 'x.......'}, -36, pan=.5, vel=44); return t
 @skin
 def vidriera():
     """Catedral de cristal: órgano, coro y campanas entre columnas"""
@@ -290,14 +293,14 @@ def cinemudo():
     t, A, B, C = V('cinemudo', 'farandula', .98, rev=(.9, .13, 4200))
     Q = [('hp', 170), ('lp', 4200)]; t.sf(A+C, 3, -18, -.1, .3, eq=Q, nom='pianola'); t.sf(B, 3, -19.5, -.1, .3, eq=Q); t.sf(B, 40, -20.5, .2, .4, leg=.92, eq=Q, nom='violín'); t.sf(largo(C), 71, -24, .25, .4, leg=.85, eq=Q)
     t.sf(t.bajo('R . 5 .', 41), 3, -21, -.15, .25, eq=Q); t.sf(t.comp('.x.x', 59, dur=.5), 3, -23, 0, .25, eq=Q); kit(t, {76: 'x.x.'}, -33, pan=.35, vel=54, bars=[(18, 50)]); kit(t, {38: '.x.o'}, -33, 40, .2, vel=52)
-    f = round(18*t.L)/t.L; q = np.arange(t.N)/SR; t.fondo(np.stack([ruido(t.N, t.r, 1200, 4000, 0)*np.maximum(0, np.sin(TAU*f*q))**8 for _ in (0, 1)]), -44, .1); t.fondo(esparce(t.N, t.r, .25, chispa), -45, .1); return t
+    f = round(18*t.L)/t.L; q = np.arange(t.N)/SR; t.fondo(np.stack([ruido(t.N, t.r, 1200, 4000, 0)*np.maximum(0, np.sin(TAU*f*q))**8 for _ in (0, 1)]), -44, .1); t.fondo(esparce(t.N, t.r, .25, chispa), -45, .1); return t@skin
 @skin
-def magia():
-    """Función de magia: arpas, celesta y misterio en menor"""
-    t, A, B, C = V('magia', 'farandula', 1.08, 'a>ab d>db c#>c', ac='Fm Fm C7 C7 C7 C7 Fm Fm Fm Fm Bbm Bbm Fm C7 Fm C7  Db Db C7 C7 C7 C7 Db Fm Bbm Bbm Fm Bbm G7 G7 C7 C7  Bbm Bbm Fm Fm C7 C7 Fm Fm Bbm Bdim Fm F#sus2 G7 G7 C7 C7', rev=(2.4, .26, 6400))
-    t.sf(A, 45, -18.5, -.1, .45, nom='pizzicato'); t.sf(A, 8, -20.5, .3, .6, nom='celesta'); t.sf(B, 71, -18.5, .1, .5, leg=.9, nom='clarinete'); t.sf(B, 8, -25, -.35, .6); t.sf(C, 48, -18.5, 0, .55, leg=1, nom='cuerdas'); t.sf(C, 68, -23, .3, .55, leg=.94)
-    t.sf(t.arp('0 1 2 3 4 3 2 1', 58, vel=54, paso=.5), 46, -25, .4, .6); t.sf(t.comp('.x.x', 58, dur=.4, vel=58), 45, -25.5, -.4, .4); t.sf(t.bajo('R . 5 .', 39), 45, -22.5, 0, .3); t.sf(t.arp('0 1 2 3 4 5 6 7', 63, [7, 15, 23, 31, 39, 47], 50, .5), 46, -26, .45, .8); cama(t, 44, -31, 58, bars=[(18, 50)])
-    kit(t, {81: 'x...'}, -36, pan=.5, vel=48, bars=range(3, 48, 4)); kit(t, {38: 'oooo'}, -35, 48, .1, bars=[14, 15, 30, 31, 46], vel=46, eq=('lp', 5000)); perc(t, 'x...', parche(66, .18, 1.3, .15, 800), -27); return t
+def horrores():
+    """Feria abandonada: órgano desafinado, caja de música y risas de tuba"""
+    t, A, B, C = V('horrores', 'farandula', 1.14, 'a>ab d>db c#>c', ac='Fm Fm C7 C7 C7 C7 Fm Fm Fm Fm Bbm Bbm Fm C7 Fm C7  Db Db C7 C7 C7 C7 Db Fm Bbm Bbm Fm Bbm G7 G7 C7 C7  Bbm Bbm Fm Fm C7 C7 Fm Fm Bbm Bdim Fm F#sus2 G7 G7 C7 C7', rev=(3.0, .3, 4600), human=.012)
+    t.sf(A, 82, -19.5, -.1, .55, leg=.8, trem=(5.5, .25), nom='órgano de feria'); t.sf(A, 10, -23, .4, .7, oct=1, nom='caja de música'); t.syn(B, theremin, -21, .15, .7, nom='theremin'); t.sf(B, 70, -19.5, -.25, .5, leg=.7, nom='fagot'); t.sf(C, 19, -20.5, 0, .7, leg=.95, eq=('lp', 3600), nom='órgano'); t.sf(C, 10, -22, .35, .7, oct=1)
+    t.sf(t.bajo('R . 5 .', 34), 58, -20, 0, .3, leg=.6, nom='tuba'); t.sf(t.comp('.x.x', 57, dur=.3, vel=58), 45, -26, -.4, .5); t.sf(t.comp('.x.x', 62, dur=.25, vel=50), 82, -29, .4, .5); cama(t, 44, -29, 58, pan=.2); t.sf(t.arp('0 1 2 3 4 5 6 7', 66, [15, 31, 47], 50, .5), 10, -27, -.45, .8)
+    perc(t, 'x...', parche(58, .3, 1.3, .2, 700), -23.5, 0, .5); kit(t, {37: '.x.x'}, -32, pan=-.4, vel=54); kit(t, {81: '...x'}, -37, pan=.5, vel=42); t.fondo(esparce(t.N, t.r, 7, lambda r: AMB.maderas(r, 0)), -40, .6); return t
 
 import ambiente as AMB
 fuego_ = AMB.fuego

@@ -2,7 +2,6 @@
 export const SKINS = {
  "aeronautas": "cefira",
  "aquelarre": "vispera",
- "bomberos": "brasa",
  "burger": "confite",
  "buzos": "abisal",
  "chatarra": "colmillo",
@@ -11,15 +10,12 @@ export const SKINS = {
  "corsarios": "marea",
  "cosmonautas": "cefira",
  "dinos": "colmillo",
- "disco": "prisma",
  "faraones": "aurea",
  "fiordo": "marea",
  "fuegoazul": "brasa",
  "helados": "confite",
  "juguetes": "abaco",
- "magia": "farandula",
  "mansion": "calaca",
- "mariposas": "panal",
  "milnoches": "duna",
  "moais": "musgo",
  "navidad": "escarcha",
@@ -53,7 +49,11 @@ export const SKINS = {
  "lunalobo": "colmillo",
  "mechas2": "abaco",
  "megalodon": "abisal",
- "voraces": "cienaga"
+ "voraces": "cienaga",
+ "escarabajos": "panal",
+ "horrores": "farandula",
+ "planetas": "prisma",
+ "voltio": "brasa"
 };
 // Las que no cuestan lo normal
 export const CARAS = {"ajedrez": 4, "alien": 4, "fenixg": 4, "inframundo": 4, "kraken": 4, "maldito": 4, "midas": 4, "titanes": 4, "unicornios": 4, "vacio": 4, "ventisca": 4, "avispas": 4, "ballena": 4, "desayuno": 4, "lunalobo": 4, "mechas2": 4, "megalodon": 4, "voraces": 4};
