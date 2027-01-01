@@ -1,4 +1,4 @@
-const L=require('./tablero.cjs'),L1={...L,plot:(t,q)=>L.plot(t,q,1)},fs=require('fs');const {G,K}=L;const nuevo=process.argv[2]==='nuevo',R=nuevo?require('./reglas11.cjs'):L.VIEJO;const M=+process.argv[3]||6;
+const L=require('./tablero.cjs'),L1={...L,plot:(t,q)=>L.plot(t,q,1)},fs=require('fs');const {G,K}=L;const nuevo=process.argv[2]!=='viejo',R=process.argv[2]==='12'?require('./reglas12.cjs'):nuevo?require('./reglas11.cjs'):L.VIEJO;const M=+process.argv[3]||6;
 // 1) curva de oferta de una ciudad: población P(s) y ★ por turno Y(s) con s ★ gastadas (envolvente cóncava)
 const LAM=[.55,.7,.85,1,1.25,1.6,2.1,2.8,4];const FF=[{},{},{}];
 [{pronto:1,sinMercado:1},{pronto:0,sinMercado:1},{pronto:0,sinMercado:0}].forEach((fase,fi)=>{Object.assign(R,fase);

@@ -3,19 +3,19 @@ require(process.env.SRC||require('path').join(__dirname,'../../src/engine.js'));
 let x=77;const rr=()=>{x^=x<<13;x^=x>>>17;x^=x<<5;return (x>>>0)/4294967296};const seed=n=>{x=(n*2654435761)>>>0||1;for(let i=0;i<5;i++)rr()};
 const VP=5,VI=10; // valor en ★ de 1 de población y de 1★ por turno
 const N=17,T=G.topo(N);
-function plot(t,seedn,radio=2){const s=G.create({N,tipo:'pangea',mode:'gloria',seed:seedn,players:[t,...K.filter(q=>q!==t).slice(seedn%5,seedn%5+2)].map(q=>({name:q,tribe:q,bot:true}))});
+function plot(t,seedn,radio=2){const s=G.create({N,tipo:process.env.TIPO||'pangea',mode:'gloria',seed:seedn,players:[t,...K.filter(q=>q!==t).slice(seedn%5,seedn%5+2)].map(q=>({name:q,tribe:q,bot:true}))});
  const c=s.cities[0].t,ts=[...G.within(T,c,radio)].filter(q=>q!==c&&!s.vil[q]&&!G.cityAt(s,q));const id={};ts.forEach((q,i)=>id[q]=i);
  return{t,c,ts,terr:ts.map(q=>s.terr[q]),res:ts.map(q=>s.res[q]),nb:ts.map(q=>T.nbr[q].map(z=>id[z]).filter(z=>z!==undefined)),
   out:ts.map(q=>T.nbr[q].filter(z=>id[z]===undefined&&z!==c).map(z=>s.terr[z])),toca:ts.map(q=>T.d(q,c)===1),xy:ts.map(q=>[q%N-c%N,Math.floor(q/N)-Math.floor(c/N)])}}
 // opciones por casilla: [terreno final, edificio, coste]
 const GEN=['mina','granja','cabana','serreria','molino','forja','mercado','puerto'];
-const FIRMA={marea:['vivero','lonja'],colmillo:['totem'],vispera:['cripta'],aurea:[],abaco:['engranaje'],cefira:['monasterio','templo'],musgo:['musgal'],cienaga:['charca','caldero'],escarcha:['iglu'],abisal:['arrecife','perlera'],selvana:['claro'],panal:['celda'],brasa:['carbonera','horno','fumarola'],duna:[],calaca:['altar'],prisma:['prisma'],confite:[],farandula:[]};
+const FIRMA={marea:['vivero','lonja'],colmillo:['totem'],vispera:['cripta'],aurea:['camino','villa'],abaco:['engranaje'],cefira:['monasterio','templo'],musgo:['musgal'],cienaga:['charca','caldero'],escarcha:['iglu'],abisal:['arrecife','perlera'],selvana:['claro'],panal:['celda'],brasa:['carbonera','horno','fumarola'],duna:['oasis'],calaca:['altar'],prisma:['prisma'],confite:[],farandula:['carpa']};
 const UNIQ=['serreria','molino','forja','mercado','lonja','caldero','perlera','horno','claro'];
-function opciones(P,R){const t=P.t,no=G.TRIBES[t].no||[],ks=GEN.concat(FIRMA[t]).filter(k=>!no.includes(k)&&!(R.sinMercado&&k==='mercado')&&!(R.pronto&&['serreria','molino','forja','mercado','lonja','fumarola'].includes(k)));const cost=k=>k!=='templo'&&R.cost[k]!==undefined?R.cost[k]:k==='templo'?(R.cost.templo||13):B[k].c;
+function opciones(P,R){const t=P.t,no=G.TRIBES[t].no||[],ks=GEN.concat(FIRMA[t]).filter(k=>B[k]||R.cost[k]).filter(k=>(R.v12||!['villa','oasis','carpa','camino'].includes(k))&&!no.includes(k)&&!(R.sinMercado&&k==='mercado')&&!(R.pronto&&['serreria','molino','forja','mercado','lonja','fumarola'].includes(k)));const cost=k=>k!=='templo'&&R.cost[k]!==undefined?R.cost[k]:k==='templo'?(R.cost.templo||13):B[k].c;
  return P.ts.map((_,i)=>{const e=P.terr[i],r=P.res[i],o=[[e,'',0]];const fs=[[e,r,0]];
   if(e==='bosque'&&!no.includes('talar'))fs.push(['campo','',-1]);if(e==='bosque'&&!no.includes('quemar')&&!no.includes('granja'))fs.push(['campo','cultivo',5]);if(e==='campo'&&r!=='cultivo'&&r!=='metal')fs.push(['bosque','',5]);
-  for(const [e2,r2,c2] of fs){if(c2)o.push([e2,'',c2]);for(const k of ks){const b=B[k];let ok=false,cc=c2;
-    if(k==='templo')ok=e2==='campo';else if(b.res)ok=r2===b.res;else if(k==='charca')ok=e2==='campo'||e2==='bosque';else if(b.cub)ok=e2!=='monte';else if(b.moja){ok=e2==='agua'||e2==='campo';if(e2==='campo')cc+=1}else ok=b.on===e2;
+  for(const [e2,r2,c2] of fs){if(c2)o.push([e2,'',c2]);for(const k of ks){const b=B[k]||{on:'campo'};let ok=false,cc=c2;
+    if(k==='templo')ok=e2==='campo';else if(b.res)ok=r2===b.res;else if(k==='charca')ok=e2==='campo'||e2==='bosque';else if(b.cub)ok=e2!=='monte';else if(b.moja){ok=e2==='agua'||e2==='campo';if(e2==='campo')cc+=1}else if(k==='camino')ok=e2==='campo'||e2==='bosque';else ok=b.on===e2;
     if(ok)o.push([k==='carbonera'?'campo':e2,k,cc+cost(k)])}}
   return o})}
 const DIF=(a)=>new Set(a).size;
@@ -23,12 +23,13 @@ function valor(P,R,st,det){ // st: opción elegida en cada casilla
  const n=st.length,imp=new Array(n),te=new Array(n);let cost=0,pop=0,inc=0,mk=0;const u={};
  for(let i=0;i<n;i++){te[i]=st[i][0];imp[i]=st[i][1];cost+=st[i][2];if(imp[i]&&UNIQ.includes(imp[i])){if(u[imp[i]])return null;u[imp[i]]=1}}
  const lv=new Array(n).fill(0),cn=(i,f)=>{let q=0;for(const z of P.nb[i])if(f(imp[z],z))q++;return q};let mal=false,sol=0;
- for(let i=0;i<n;i++){const k=imp[i];if(!k)continue;const b=B[k];let v;if(R.niv[k])v=R.niv[k]({P,imp,te,i,cn});else if(k==='musgal')v=3;else if(k==='templo')v=1;else if(b.adj){const a=Array.isArray(b.adj)?b.adj:[b.adj];v=Math.min(b.max||99,cn(i,q=>a.includes(q))*b.mul)}else v=b.pop||0;
+ for(let i=0;i<n;i++){const k=imp[i];if(!k)continue;const b=B[k]||{on:'campo'};let v;if(R.niv[k])v=R.niv[k]({P,imp,te,i,cn});else if(k==='musgal')v=3;else if(k==='templo')v=1;else if(b.adj){const a=Array.isArray(b.adj)?b.adj:[b.adj];v=Math.min(b.max||99,cn(i,q=>a.includes(q))*b.mul)}else v=b.pop||0;
   if(k==='templo')u.templo=(u.templo||0)+1;if(v===null||(b.junto&&!cn(i,q=>q===b.junto))){return null}
   if(b.adj&&v<1)return null;
   lv[i]=v;if(k!=='mercado')pop+=v;if(k==='templo')inc+=2}
  if(u.templo>(R.cost.templo?3:4))return null;
  for(let i=0;i<n;i++)if(imp[i]==='mercado'){let q=0;for(const z of P.nb[i])if(['serreria','molino','forja'].includes(imp[z]))q+=lv[z];if(!q)return null;inc+=Math.min(8,q);mk=Math.min(8,q)}
+ if(R.golpe&&R.golpe[P.t])cost-=R.golpe[P.t]({P,imp,te,lv,cn});
  if(R.inc[P.t]){const q=R.inc[P.t]({P,imp,te,lv,cn});if(q===null)return null;inc+=q}
  return{net:VP*pop+VI*inc-cost,pop,inc,mk,cost,imp,te}}
 // reglas de ahora
