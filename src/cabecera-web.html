@@ -1,6 +1,6 @@
-<script>/* cada subida deja en Netlify una copia congelada en <código>--trirreino.netlify.app: quien entre por ahí va a la buena */
-if (/--trirreino\.netlify\.app$/.test(location.hostname)) location.replace('https://trirreino.netlify.app' + location.pathname + location.search + location.hash);
+<script>/* cada subida deja en Netlify una copia congelada en <código>--<web>.netlify.app: quien entre por ahí va a la buena */
+if (/--[^.]+\.netlify\.app$/.test(location.hostname)) location.replace('https://' + location.hostname.replace(/^.*--/, '') + location.pathname + location.search + location.hash);
 window.TRI_V = '%VERSION%';</script>
 <link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icono-192.png"><link rel="apple-touch-icon" href="/icono-180.png">
-<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Trirreino"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta property="og:title" content="Trirreino"><meta property="og:description" content="Estrategia por turnos para dos, tres o cuatro"><meta property="og:image" content="https://trirreino.netlify.app/icono-512.png">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Prolitopia"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta property="og:title" content="Prolitopia"><meta property="og:description" content="Estrategia por turnos para dos, tres o cuatro"><meta property="og:image" content="https://prolitopia.netlify.app/icono-512.png">

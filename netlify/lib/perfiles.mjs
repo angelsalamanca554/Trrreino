@@ -1,10 +1,10 @@
-// Perfiles de Trirreino: nombre y contraseña, monedas, tribus compradas e historial.
+// Perfiles de Prolitopia: nombre y contraseña, monedas, tribus compradas e historial.
 import { randomBytes, scryptSync, timingSafeEqual, createHash } from 'node:crypto';
 import '../../src/engine.js';
 import '../../src/ai.js';
 import { SKINS, CARAS } from './skins.mjs';
 const G = globalThis.TRI, AI = globalThis.TRI_AI;
-export const INICIO = 2, PRECIO = 1; // monedas al empezar y lo que cuesta una tribu o una skin; lo que da cada puesto está en G.PREMIOS (src/engine.js)
+export const INICIO = 2, PRECIO = 1, PRECIO_SKIN = 2; // monedas al empezar y lo que cuesta una tribu y una skin normal (las premium, en CARAS); lo que da cada puesto está en G.PREMIOS (src/engine.js)
 const err = (error, status = 400) => ({ status, body: { error } });
 export const slug = n => String(n || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const hash = (c, sal) => scryptSync(String(c), sal, 32).toString('hex'), sha = t => createHash('sha256').update(t).digest('hex');
@@ -18,7 +18,7 @@ async function cambia(store, id, f) { for (let i = 0; i < 6; i++) { const r = aw
 export async function quien(store, tk) { const [id, s] = String(tk || '').split('.'); if (!/^[a-z0-9-]{2,20}$/.test(id || '') || !s) return null; const p = await store.get(clave(id), { type: 'json' }); return p && p.s.includes(sha(s)) ? { id, p } : null; }
 const sesion = p => { const s = randomBytes(24).toString('hex'); p.s = [sha(s), ...p.s].slice(0, 8); return s; };
 /* apunta una partida terminada, una sola vez por partida */
-const apunta = (p, id, x) => { if (p.ids.includes(id)) return false; p.ids = [id, ...p.ids].slice(0, 400); p.j++; if (x.gano) p.g++; p.m += G.monedas(x.puesto, x.con.length + 1, x.bots);
+const apunta = (p, id, x) => { if (p.ids.includes(id)) return false; p.ids = [id, ...p.ids].slice(0, 400); p.j++; if (x.gano) p.g++; p.m += G.monedas(x.puesto, x.con.length + 1, x.bots, x.niv);
   for (const r of x.rivales) { const v = p.vs[r.id] = p.vs[r.id] || { n: r.n, j: 0, g: 0, p: 0 }; v.n = r.n; v.j++; if (x.gano) v.g++; else if (r.gano) v.p++; }
   p.ult = [{ f: x.f, g: x.gano ? 1 : 0, o: x.puesto, t: x.tribu, d: x.donde, c: x.con, w: x.ganador }, ...p.ult].slice(0, 20); };
 const asientos = meta => [0, 1, 2, 3].slice(0, meta && [2, 4].includes(meta.np) ? meta.np : 3);
@@ -37,14 +37,14 @@ export async function perfiles(op, b, store, sala) {
   if (op === 'yo') return { body: vista(q.p) };
   if (op === 'salir') { const h = sha(String(b.tk).split('.')[1]); await cambia(store, q.id, p => { p.s = p.s.filter(x => x !== h); }); return { body: { ok: true } }; }
   /* una skin: hace falta tener ya su tribu. Los perfiles antiguos no traen la lista k */
-  if (op === 'compra' && b.k !== undefined) { const k = String(b.k); if (!Object.hasOwn(SKINS, k)) return err('Esa skin no existe'); const pr = Object.hasOwn(CARAS, k) ? CARAS[k] : PRECIO; const r = await cambia(store, q.id, p => { p.k = p.k || []; if (p.k.includes(k)) return false; if (!p.t.includes(SKINS[k])) return err('Primero necesitas la tribu de esa skin', 403); if (p.m < pr) return err(pr > 1 ? `Cuesta ${pr} monedas y tienes ${p.m}.` : 'No tienes monedas. Gana una partida para conseguir más.', 402); p.m -= pr; p.k.push(k); }); return r.error || { body: vista(r.p) }; }
+  if (op === 'compra' && b.k !== undefined) { const k = String(b.k); if (!Object.hasOwn(SKINS, k)) return err('Esa skin no existe'); const pr = Object.hasOwn(CARAS, k) ? CARAS[k] : PRECIO_SKIN; const r = await cambia(store, q.id, p => { p.k = p.k || []; if (p.k.includes(k)) return false; if (!p.t.includes(SKINS[k])) return err('Primero necesitas la tribu de esa skin', 403); if (p.m < pr) return err(pr > 1 ? `Cuesta ${pr} monedas y tienes ${p.m}.` : 'No tienes monedas. Gana una partida para conseguir más.', 402); p.m -= pr; p.k.push(k); }); return r.error || { body: vista(r.p) }; }
   if (op === 'compra') { if (!Object.hasOwn(G.TRIBES, String(b.t))) return err('Esa tribu no existe'); const r = await cambia(store, q.id, p => { if (p.t.includes(b.t)) return false; if (p.m < PRECIO) return err('No tienes monedas. Gana una partida para conseguir más.', 402); p.m -= PRECIO; p.t.push(b.t); }); return r.error || { body: vista(r.p) }; }
   if (op === 'fin' && b.code) { const code = String(b.code); if (!/^[A-Z0-9]{5}$/.test(code)) return err('Sala no válida'); const { meta, seats, turns } = await sala(code); const ids = asientos(meta), rival = (i, k) => k !== i && (ids.length !== 4 || (k - i) % 2 !== 0); if (!meta || !ids.every(i => seats[i])) return err('Esa sala no existe', 404); if (!ids.some(i => seats[i].p === q.id)) return { body: { ...vista(q.p), cuenta: false } };
     let f = await store.get(code + '/fin', { type: 'json' }); if (!f) { f = repite(meta, seats, turns); if (!f) return err('La partida no ha terminado todavía', 409); f.f = Date.now(); await store.setJSON(code + '/fin', f, { onlyIfNew: true }); }
     /* se apunta a todos, aunque alguno no llegue a abrir el final */
-    let mio = null; for (const i of ids) if (seats[i].p) { const r = await cambia(store, seats[i].p, p => apunta(p, code, { gano: f.gan ? f.gan.includes(i) : f.w === i, puesto: f.orden ? f.orden.indexOf(i) + 1 : f.w === i ? 1 : 3, bots: !ids.some(k => rival(i, k) && !seats[k].bot), tribu: f.tribus[i], donde: 'online', f: f.f, ganador: seats[f.w].name, con: ids.filter(k => k !== i).map(k => seats[k].name), rivales: ids.filter(k => rival(i, k) && seats[k].p && seats[k].p !== seats[i].p).map(k => ({ id: seats[k].p, n: seats[k].name, gano: f.gan ? f.gan.includes(k) : f.w === k })) })); if (seats[i].p === q.id && r.p) mio = r.p; }
+    let mio = null; for (const i of ids) if (seats[i].p) { const r = await cambia(store, seats[i].p, p => apunta(p, code, { gano: f.gan ? f.gan.includes(i) : f.w === i, puesto: f.orden ? f.orden.indexOf(i) + 1 : f.w === i ? 1 : 3, bots: !ids.some(k => rival(i, k) && !seats[k].bot), niv: meta.niv, tribu: f.tribus[i], donde: 'online', f: f.f, ganador: seats[f.w].name, con: ids.filter(k => k !== i).map(k => seats[k].name), rivales: ids.filter(k => rival(i, k) && seats[k].p && seats[k].p !== seats[i].p).map(k => ({ id: seats[k].p, n: seats[k].name, gano: f.gan ? f.gan.includes(k) : f.w === k })) })); if (seats[i].p === q.id && r.p) mio = r.p; }
     return { body: vista(mio || q.p) }; }
   /* contra bots no hay sala que repetir: lo cuenta el propio móvil */
-  if (op === 'fin') { const id = String(b.id || ''); if (!/^[a-z0-9]{6,20}$/i.test(id)) return err('Partida no válida'); const r = await cambia(store, q.id, p => apunta(p, id, { gano: b.g === true, puesto: b.g === true ? 1 : b.o === 2 && b.con?.length === 2 ? 2 : 4, bots: true, tribu: Object.hasOwn(G.TRIBES, String(b.t)) ? b.t : '', donde: 'bots', f: Date.now(), ganador: String(b.w || '').slice(0, 14), con: (Array.isArray(b.con) ? b.con : []).slice(0, 3).map(x => String(x).slice(0, 14)), rivales: [] })); return r.error || { body: vista(r.p) }; }
+  if (op === 'fin') { const id = String(b.id || ''); if (!/^[a-z0-9]{6,20}$/i.test(id)) return err('Partida no válida'); const r = await cambia(store, q.id, p => apunta(p, id, { gano: b.g === true, puesto: b.g === true ? 1 : b.o === 2 && b.con?.length === 2 ? 2 : 4, bots: true, niv: b.niv, tribu: Object.hasOwn(G.TRIBES, String(b.t)) ? b.t : '', donde: 'bots', f: Date.now(), ganador: String(b.w || '').slice(0, 14), con: (Array.isArray(b.con) ? b.con : []).slice(0, 3).map(x => String(x).slice(0, 14)), rivales: [] })); return r.error || { body: vista(r.p) }; }
   return err('Petición no válida');
 }

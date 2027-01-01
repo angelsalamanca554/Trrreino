@@ -1,4 +1,4 @@
-/* Trirreino: explicaciones. Las habilidades salen de los datos de cada tropa, así que siempre dicen lo que hace el juego. */
+/* Prolitopia: explicaciones. Las habilidades salen de los datos de cada tropa, así que siempre dicen lo que hace el juego. */
 (function (root) {
 'use strict';
 const G = root.TRI || require('./engine.js'), U = G.UNITS, B = G.BUILD, TR = G.TRIBES, I = {};

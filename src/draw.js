@@ -1,4 +1,4 @@
-/* Trirreino: dibujo del tablero en isométrico. Todo son formas propias dibujadas por código. */
+/* Prolitopia: dibujo del tablero en isométrico. Todo son formas propias dibujadas por código. */
 (function (root) {
 'use strict';
 const G = root.TRI, U = G.UNITS, D = {}, HW = 52, HH = 30; D.HW = HW; D.HH = HH;

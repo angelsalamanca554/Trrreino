@@ -1,10 +1,10 @@
-/* Trirreino: skins. Cambian solo el dibujo de una tribu (tropas, ciudad, bosque, suelo, montañas y un edificio); las reglas no se tocan.
+/* Prolitopia: skins. Cambian solo el dibujo de una tribu (tropas, ciudad, bosque, suelo, montañas y un edificio); las reglas no se tocan.
    Cada una vive en skins/<id>.webp y se descarga cuando hace falta. Las premium (p en skins-datos.js) cuestan más y traen movimiento y mundo propio; con «no» viajan en el juego pero no se venden todavía. Las medidas están en skins-datos.js.
    D.viste(jugadores) decide qué tribus van disfrazadas en la partida abierta; desde ahí, pedir el dibujo de «marea» devuelve el de su skin. */
 (function (root) {
 'use strict';
 const D = root.TRI_DRAW, G = root.TRI, K = root.TRI_SKINS || {}, Z = D.piezas, BIO = D.BIO, IM = {}, PIDE = {}, CS = {}, Q = 2.5;
-const S = root.TRI_SKIN = {todas: K, ids: Object.keys(K).filter(k => !K[k].no), de: t => Object.keys(K).filter(k => K[k].t === t && !K[k].no), precio: k => K[k].p || 1, vale: (k, t) => Object.hasOwn(K, String(k)) && K[k].t === t, lista: k => !!IM[k],
+const S = root.TRI_SKIN = {todas: K, ids: Object.keys(K).filter(k => !K[k].no), de: t => Object.keys(K).filter(k => K[k].t === t && !K[k].no), precio: k => K[k].p || 2, vale: (k, t) => Object.hasOwn(K, String(k)) && K[k].t === t, lista: k => !!IM[k],
   url: (k, m) => 'skins/' + k + (m ? '-m' : '') + '.webp',
   /* descarga la lámina de una skin; si falla, la tribu se queda con su aspecto de siempre */
   carga: k => PIDE[k] = PIDE[k] || new Promise(ok => { const i = new Image(); i.onload = () => { IM[k] = i; ok(true); }; i.onerror = () => { delete PIDE[k]; ok(false); }; i.src = S.url(k); })};

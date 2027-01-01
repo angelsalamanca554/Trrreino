@@ -1,4 +1,4 @@
-"""Motor de la música de Trirreino. Todo se fabrica en círculo: lo que suena después del final (colas, reverberación,
+"""Motor de la música de Prolitopia. Todo se fabrica en círculo: lo que suena después del final (colas, reverberación,
 ecos) se suma al principio, así que el tema no tiene corte al repetirse."""
 import sys, types, re, os, zlib
 sys.modules.setdefault('pyaudio', types.ModuleType('pyaudio'))

@@ -1,4 +1,4 @@
-/* Trirreino: sonidos. Se fabrican en el momento con el sintetizador del navegador, sin archivos. */
+/* Prolitopia: sonidos. Se fabrican en el momento con el sintetizador del navegador, sin archivos. */
 (function (root) {
 'use strict';
 const S = root.TRI_SON = {}; let C = null, M = null, ruido = null, on = true;

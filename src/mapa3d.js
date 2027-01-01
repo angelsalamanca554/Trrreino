@@ -1,4 +1,4 @@
-/* Trirreino: el mapa en bloques tallados. Montañas, bosques, recursos, edificios y ciudades son modelos 3D que se
+/* Prolitopia: el mapa en bloques tallados. Montañas, bosques, recursos, edificios y ciudades son modelos 3D que se
    dibujan una sola vez con la cámara y la luz de las tropas, y luego se reutilizan como imagen.
    Ejes de una casilla: +x baja hacia la derecha, +z baja hacia la izquierda, y sube. La casilla mide 73,5 de lado. */
 (function (root) {

@@ -1,4 +1,4 @@
-/* Trirreino: música. Un tema por tribu, en musica/<tribu>.mp3; se descarga solo cuando hace falta.
+/* Prolitopia: música. Un tema por tribu, en musica/<tribu>.mp3; se descarga solo cuando hace falta.
    Suena al elegir la tribu y al empezar a jugar con ella: da unas vueltas y se apaga sola, como en Polytopia.
    Cada archivo lleva un trozo del propio bucle antes y después (MARGEN); se repite por dentro, así que da igual el hueco que añada el códec. */
 (function (root) {

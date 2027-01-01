@@ -1,4 +1,4 @@
-/* Trirreino: conexión entre móviles. Solo viajan las acciones de cada turno; cada móvil calcula la partida. */
+/* Prolitopia: conexión entre móviles. Solo viajan las acciones de cada turno; cada móvil calcula la partida. */
 (function (root) {
 'use strict';
 const NET = {}, pad = n => String(n).padStart(4, '0');

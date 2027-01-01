@@ -11,5 +11,5 @@ with sync_playwright() as p:
         if i==0: idx=g.evaluate("(()=>{const a=document.querySelector('.gr').getBoundingClientRect(),h=document.querySelector('.pg').getBoundingClientRect().height;return [a.top/h,a.bottom/h]})()")
         Image.open(io.BytesIO(g.locator('.pg').screenshot())).convert('RGB').save(out/f'{i}.webp',quality=82,method=6)
     b.close()
-shutil.move(R/'Tribus de Trirreino.pdf',out/'tribus-de-trirreino.pdf');[f.unlink() for f in R.glob('p*.html')]
+shutil.move(R/'guia.pdf',out/'tribus-de-prolitopia.pdf');[f.unlink() for f in R.glob('p*.html')]
 u=RAIZ/'src/ui.js';u.write_text(re.sub(r"GUIA_INDICE = \[[^\]]*\]",f"GUIA_INDICE = [{idx[0]:.4f}, {idx[1]:.4f}]",u.read_text()))

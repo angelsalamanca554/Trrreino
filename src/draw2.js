@@ -1,4 +1,4 @@
-/* Trirreino: tropas y terrenos propios de cada tribu. Formas dibujadas por código. */
+/* Prolitopia: tropas y terrenos propios de cada tribu. Formas dibujadas por código. */
 (function (root) {
 'use strict';
 const D = root.TRI_DRAW, {P, E, L, lin, shade, box, roof, house, shadow, man, gear, INK, ST} = D.h, TAU = 6.283;

@@ -1,4 +1,4 @@
-// Salas de Trirreino. Cada dato se escribe una sola vez: sala, sitios y turnos.
+// Salas de Prolitopia. Cada dato se escribe una sola vez: sala, sitios y turnos.
 import { getStore } from '@netlify/blobs';
 import { perfiles, quien, skinDe } from '../lib/perfiles.mjs';
 export const config = { path: ['/api/*'] };

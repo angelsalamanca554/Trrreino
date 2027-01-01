@@ -1,4 +1,4 @@
-/* Trirreino: jugador automático. Sin azar propio, así todos los móviles calculan el mismo turno. */
+/* Prolitopia: jugador automático. Sin azar propio, así todos los móviles calculan el mismo turno. */
 (function (root) {
 'use strict';
 const G = root.TRI || require('./engine.js'), U = G.UNITS, B = G.BUILD, TECH = G.TECH;

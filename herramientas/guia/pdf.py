@@ -18,5 +18,5 @@ H=float(w.pages[0].mediabox.height)
 from pypdf.generic import Fit
 for i,q in enumerate(L):
     R=(q[0]*.75,H-q[3]*.75,q[2]*.75,H-q[1]*.75)
-    w.add_annotation(0,Link(rect=R,border=[0,0,0],target_page_index=i+2,fit=Fit.fit()) if i<18 else Link(rect=R,border=[0,0,0],url='https://trirreino.netlify.app'))
-w.add_metadata({'/Title':'Las 18 tribus de Trirreino'});w.compress_identical_objects();w.write('Tribus de Trirreino.pdf')
+    w.add_annotation(0,Link(rect=R,border=[0,0,0],target_page_index=i+2,fit=Fit.fit()) if i<18 else Link(rect=R,border=[0,0,0],url='https://prolitopia.netlify.app'))
+w.add_metadata({'/Title':'Las 18 tribus de Prolitopia'});w.compress_identical_objects();w.write('guia.pdf')
