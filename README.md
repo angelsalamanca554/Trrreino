@@ -1,6 +1,6 @@
 # Prolitopia
 
-Juego web de estrategia por turnos de dos a cuatro jugadores, en el móvil (Android y iPhone). Dieciocho tribus con economías distintas, mapa isométrico igualado, duelo 1 contra 1, tres o 2 contra 2, cinco tipos de mapa en tres tamaños, salas online con código, contra bots (fácil, normal o pro) o pasándose un solo móvil.
+Juego web de estrategia por turnos de dos a cuatro jugadores, en el móvil (Android y iPhone). Dieciocho tribus con economías distintas, mapa isométrico igualado, duelo 1 contra 1, tres, cuatro o 2 contra 2, cinco tipos de mapa en tres tamaños, salas online con código, contra bots (fácil, normal o pro) o pasándose un solo móvil.
 
 **Jugar:** https://prolitopia.netlify.app
 
@@ -42,3 +42,14 @@ Las letras del juego son Lilita One y Baloo 2 (licencia SIL Open Font), metidas 
 - **Skins cambiadas**: bomberos → voltio, disco → planetas, magia → horrores, mariposas → escarabajos. Quien tenía la vieja tiene la nueva (`CAMBIO` en `netlify/lib/perfiles.mjs`, `vieja` en `src/skins.js`).
 - **Subir de nivel**: «Mirar el mapa antes» cierra la ventana y deja pasear; no se puede jugar hasta elegir (`mira` en `src/ui.js`).
 - **Pruebas**: `herramientas/tutorial/juega.py` juega las lecciones tocando solo lo señalado; `partida.py` juega partidas enteras; `cmp.cjs` compara las reglas viejas con las nuevas.
+
+## La 2.1
+
+- **Modo para cuatro**: `cfg.libre` en `engine.js`, cada uno por su cuenta en el mapa de cuatro (`mundo4`). Da 3, 2, 1 y 0 monedas (`PREMIOS.cuatro`). `G.LIBRE_BONUS` iguala los asientos; lo mide `herramientas/equilibrio/cuatro.cjs`.
+- **Amigos**: `src/amigos.js` y `netlify/lib/amigos.mjs`. Lista mutua, invitaciones a salas, seguimiento de las partidas y «Otra con los mismos» al acabar.
+- **Test de tribus**: `src/test.js`. `herramientas/equilibrio/test.cjs` comprueba que todas las tribus salen más o menos igual respondiendo al azar.
+- **Tema principal**: `public/musica/prolitopia.mp3`, de `herramientas/musica/principal.py`. Suena en el inicio desde el primer toque.
+- **Rendimiento**: los bots piensan en un hilo aparte (`AI.turnoSuave`), el suelo se guarda ya dibujado (`CAPA` en `ui.js`), la finura baja sola si el móvil no llega (`RIT`) y las láminas de tropas van aparte en `public/tropas/`.
+- **Ataques desde su casilla**: cuando la animación cuerpo a cuerpo metería a la tropa en el agua o en otra tropa, `cruza` (`teatro.js`) usa `lanzar` en su lugar.
+- **Reglas 15**: modo para cuatro. Las partidas empezadas antes siguen con las suyas.
+- **Segunda skin premium** (en marcha): las 36 propuestas están en `herramientas/skins/premium/p6.js` a `p11.js`, cada una en su bloque, y su galería la hace `herramientas/skins/galeria/`. Las elegidas pasan a `LISTA` en `gen.cjs`.
