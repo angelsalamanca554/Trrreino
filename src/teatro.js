@@ -18,7 +18,9 @@ const cara = o => D.look(K.s().players[o].tribe), idDe = u => (u.k === 'hidra' &
 const vale = id => { if (malos.has(id)) return false; try { return T3.modelo(id).nv > 0; } catch (e) { console.warn('sin modelo', id, e); malos.add(id); return false; } };
 E.vale = u => E.on && vale(idDe(u));
 /* los modelos se fabrican poco a poco al abrir la partida, para que el primero no dé un tirón */
-let turnoP = 0; E.prepara = tribus => { if (!E.on) return; SON3.prepara(tribus); const yo = ++turnoP, L = tribus.flatMap(t => [...T3.tropasDe(T3.skins[t] || t)].map(k => k + ':' + t)); const fuera = id => { const t = id.split(':')[1]; return t && !tribus.includes(t); }; T3.olvida(fuera); MOTOR.suelta(fuera); for (const k of [...ACT.keys()]) if (fuera(k.split('|')[1])) ACT.delete(k); const sig = () => { if (yo !== turnoP || !L.length) return; const id = L.shift(); if (vale(id)) try { MOTOR.precalienta(id); } catch (e) { malos.add(id); } setTimeout(sig, 40); }; setTimeout(sig, 900); };
+let turnoP = 0; E.prepara = tribus => { if (!E.on) return; SON3.prepara(tribus); const yo = ++turnoP, L = tribus.flatMap(t => [...T3.tropasDe(T3.skins[t] || t)].map(k => k + ':' + t)); const fuera = id => { const t = id.split(':')[1]; return t && !tribus.includes(t); }; T3.olvida(fuera); MOTOR.suelta(fuera); for (const k of [...ACT.keys()]) if (fuera(k.split('|')[1])) ACT.delete(k); const sig = () => { if (yo !== turnoP) return; if (!L.length) return vivos(); const id = L.shift(); if (vale(id)) try { MOTOR.precalienta(id); } catch (e) { malos.add(id); } setTimeout(sig, 40); };
+  /* los jefes que se mueven por dentro son 24 modelos: se hacen de uno en uno cuando no pasa nada en el tablero, para que no tiemble la primera vez que salen */
+  const C = [], vivos = () => { for (const t of tribus) for (const k of T3.tropasDe(T3.skins[t] || t)) { const id = k + ':' + t; if (T3.viva(k, t) && vale(id)) { const m = T3.modelo(id); if (m.cuadro) for (let i = 1; i < 24; i++) C.push(() => m.cuadro((i + .01) / 24)); } } paso(); }, paso = () => { if (yo !== turnoP || !C.length) return; if (!document.hidden && !E.activo(performance.now())) C.shift()(); setTimeout(paso, 160); }; setTimeout(sig, 900); };
 
 /* ---------- Marco ---------- de las medidas de la animación al suelo del tablero. Todo en unidades de tropa; o es el punto de partida en el mapa */
 /* en un ataque de lejos (de = dónde se planta quien dispara), lo que pasa a su lado no se estira: se queda en su casilla y el disparo sale de su arma */
@@ -137,6 +139,7 @@ E.debajo = L => { for (const {e, m} of L) { for (const f of e.cielo) suave(() =>
 E.encima = L => { for (const {e, m} of L) for (const f of e.frente) suave(() => f(X, m.px, m.u)); };
 E.velo = L => L.reduce((v, {e}) => e.velo && e.velo.a > 0 && (!v || e.velo.a > v.a) ? e.velo : v, null);
 /* si al móvil le cuesta, primero baja la finura y, si no basta, vuelve a las tropas quietas */
+E.fino = v => { q3 = v; };
 E.mide = ms => { lentos = ms > 42 ? lentos + 1 : max(0, lentos - 2); if (lentos > 40) { lentos = 0; if (q3 > .7) q3 = .65; else { E.on = false; E.vacia(); K.toast('A este móvil le cuestan las animaciones, así que dejo las tropas quietas. Puedes volver a activarlas en el menú.', 7000); } } };
 return E;
 };
