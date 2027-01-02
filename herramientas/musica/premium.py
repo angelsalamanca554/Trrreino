@@ -148,3 +148,54 @@ def desayuno():
     t.sf(t.comp('.x.x.x.x', 62, ras=.008, dur=.4, vel=62), 105, -24.5, .4, .25, nom='banjo'); t.sf(t.comp('..x...x.', 59, dur=.35), 45, -26, -.4, .3); t.sf(t.bajo('R . 5 . R . 5 a', 36), 58, -21, 0, .2, leg=.6, nom='tuba')
     kit(t, {36: 'X...X...', 38: '..x...xo'}, -25.5, 40, vel=68); cu = lambda m, d, v, r: modal([(2350*r.uniform(.97, 1.03), 1, .05), (3900, .6, .04), (6300, .3, .02)], .3)*v; perc(t, 'x.xoxxxo', cu, -31, .5, .3, vel=62); perc(t, '....x...', tubo(610, .1), -30, -.45, .35)
     sal = lambda m, d, v, r: junta(modal([(1760, 1, .35), (3520, .4, .2)], 1)*v, tek(240, .05)(m, d, v, r)); perc(t, '......x.', sal, -29, .3, .5, [3, 7, 11, 15, 19]); return t
+
+
+# ---------- la segunda vuelta (2.2): más fieras ----------
+# cada fila: tribu, tempo, cambio de modo, instrumentos del tema A y B, el dibujo que corre por debajo, los golpes y el fondo
+def patron(t, s, k=1):
+    """ajusta un dibujo a lo que dura el compás de cada tribu (k: golpes por tiempo)"""
+    n = t.n*k; L = s.split() if ' ' in s else list(s)
+    while len(L) < n: L = L+L
+    L = L[:n]; return ' '.join(L) if ' ' in s else ''.join(L)
+def fiera(id, tribu, tempo, A_, B_, corre, golpe, fondo, modo='', rev=(2.8, .28, 5000), bajo='R - . R . R 5 .', marca='x..x..x.', n=2, sint=None, cen=52, doc=''):
+    def f():
+        q = V(id, tribu, tempo, modo, rev=rev, n=n); t, A, B = q[0], q[1], q[2]
+        for N, L in ((A, A_), (B, B_)):
+            for i, x in enumerate(L):
+                pr, oc, db, pan = x[:4]; eq = x[4] if len(x) > 4 else None
+                if callable(pr): t.syn(N, pr, db, pan, .6, eco=(3, .3, .3))
+                else: t.sf(N, pr, db, pan, .6 if i else .5, oct=oc, leg=.95 if i else .92, **({'eq': eq} if eq else {}))
+        if len(q) > 3: t.sf(q[3], B_[0][0], -18.5, 0, .6, oct=B_[0][1], leg=.95)
+        t.sf(largo(B), 56, -24, -.25, .6, leg=.93, eq=SUAVE)
+        pr, dib, db = corre; t.sf(t.arp(patron(t, dib, 2), cen, vel=64, paso=.5, dur=.7), pr, db, .35, .4)
+        t.sf(t.comp(patron(t, marca), cen, dur=.5, vel=64), 48, -26.5, -.35, .4); t.sf(t.bajo(patron(t, bajo), 35), 43, -23, 0, .3, leg=.85); t.sf(t.bajo(patron(t, 'R - - - - - - -'), 35), 58, -25.5, 0, .3)
+        if sint: t.syn(t.bajo(patron(t, 'R . R . R . 5 .'), 33), sint, -22.5, 0, .05)
+        bom, seco, extra = golpe; t.sf(t.golpes({36: patron(t, bom), 43: patron(t, seco)}, vel=90), 116, -20.5, -.1, .5); perc(t, patron(t, bom), parche(46, .36, 1.7, .2, 800), -21, 0, .35)
+        if extra: perc(t, patron(t, extra[0]), extra[1], extra[2], .35, .6)
+        fondo(t); return t
+    f.__doc__ = doc; T[id] = f
+VI = lambda lo, hi, db, s=.5: lambda t: t.fondo(viento(t.N, t.r, lo, hi, s), db)
+def y_(*F):
+    def f(t):
+        for g in F: g(t)
+    return f
+ES = lambda c, g, db, p=.7: lambda t: t.fondo(esparce(t.N, t.r, c, g), db, p)
+fiera('acorazados', 'marea', .96, [(57, -1, -18.5, -.1), (60, -1, -20.5, .25)], [(61, -1, -18.5, 0, SUAVE), (52, 0, -21, .1)], (48, '0 0 1 0 2 0 1 0', -23), ('X..x..X.', '..xx..xx', ('..x...x.', tubo(150, .12), -28)), y_(lambda t: t.fondo(mar(t.N, t.r), -33), ES(6, lambda r: modal([(146, 1, 1.1), (219, .6, .9), (292, .4, .6)], 1.6), -36)), modo='f#>f b>bb c#>c', doc='Flota de acero: metales graves, tambores y el casco que resuena')
+fiera('dragones', 'colmillo', .94, [(60, 0, -18.5, -.1), (57, -1, -20, .25)], [(52, 0, -18.5, 0), (48, 0, -20.5, .1)], (48, '0 1 2 1 0 1 3 1', -23), ('X..X..x.', '...xx..x', ('x.......', lambda m, d, v, r: gong(50, 1.4, v, r), -31)), y_(VI(140, 700, -36), ES(7, trueno, -34)), n=1, rev=(3.2, .31, 4600), doc='Clan del dragón: trompas, coro y gongs')
+fiera('verdugos', 'vispera', 1.1, [(19, 0, -19.5, 0, ('lp', 3600)), (42, -1, -20, -.2)], [(52, 0, -18.5, 0), (57, -1, -21.5, .2)], (48, '0 . 1 . 2 . 1 .', -24), ('X...x...', '......xx', ('....x...', yunque, -30)), VI(120, 600, -36, .8), rev=(4.2, .37, 4400), bajo='R - - . R - 5 -', marca='x...x...', doc='Los verdugos: órgano, coro y un yunque que marca el paso')
+fiera('solares', 'aurea', .98, [(56, 0, -18.5, -.1, SUAVE), (60, 0, -21, .25)], [(52, 0, -18.5, 0), (48, 0, -20, .1)], (46, '0 1 2 3 4 3 2 1', -23), ('X..x..x.', '....x.xx', ('x...x...', lambda m, d, v, r: cristal(84, .5, v, r), -33)), ES(2.6, lambda r: modal([(f, .5, .6) for f in r.choice([2489, 2960, 3322, 3951], 2, False)], 1.8), -37), rev=(3, .3, 6400), doc='Colosos del sol: trompetas, coro y arpa')
+fiera('tiempo', 'abaco', .9, [(6, 0, -19, -.15), (11, 0, -20.5, .2)], [(48, 0, -18.5, 0), (60, -1, -21, -.2)], (45, '0 2 1 2 0 2 1 3', -22.5), ('X...x...', '..x...x.', ('x.x.x.x.', tek(1500, .02), -29)), y_(ES(8, lambda r: modal([(523, 1, 1.6), (784, .6, 1.2), (1318, .4, .8)], 2.4), -35)), rev=(2.2, .24, 5800), doc='Amos del tiempo: clave, cuerdas, tictac y campanadas')
+fiera('filos', 'cefira', .86, [(77, 0, -18.5, -.1), (107, 0, -22, .25)], [(40, 0, -18.5, 0, SUAVE), (52, 0, -21, .1)], (107, '0 1 2 0 1 2 3 2', -23.5), ('X..x.x..', '...x..xx', ('x.xxx.xx', ruidito(3000, 9000, .03), -34)), VI(260, 1500, -32, 1), rev=(3.2, .3, 6200), doc='Filos del viento: flauta, koto y tambores')
+fiera('estampida', 'musgo', .8, [(60, 0, -18.5, 0), (57, -1, -20, -.25)], [(61, -1, -18.5, .1, SUAVE), (52, 0, -21, 0)], (48, '0 0 1 0 0 2 0 1', -22.5), ('X.xXX.xX', 'x.xx..xx', ('x..x..x.', piedra, -28)), VI(150, 800, -37, .3), rev=(2.8, .28, 4600), bajo='R R . R R . 5 .', doc='La estampida: tambores al galope y metales')
+fiera('jade', 'musgo', .92, [(107, 0, -18.5, -.15), (77, -1, -20.5, .2)], [(48, 0, -18.5, 0), (60, 0, -21, -.2)], (104, '0 . 2 . 1 . 3 .', -24.5), ('X...x.x.', '..xx...x', ('x.......', lambda m, d, v, r: gong(57, 1.6, v, r), -29)), y_(ES(5, lambda r: AMB.campanillas(r, 0), -38), VI(200, 900, -40)), rev=(3.2, .31, 5600), doc='Guardianes de jade: koto, flauta honda y gong')
+fiera('peste', 'cienaga', 1.04, [(70, -1, -19, -.15), (42, -1, -20.5, .2)], [(53, 0, -18.5, 0), (40, 0, -22, .2, ('lp', 3600))], (45, '0 . 1 . 2 . 1 2', -23.5), ('X....x..', '...x...x', ('x.......', lambda m, d, v, r: modal([(220, 1, 2), (331, .6, 1.5), (529, .4, 1)], 2.6)*v, -29)), y_(VI(160, 700, -36, .8), ES(6, lambda r: AMB.maderas(r, 0), -37)), rev=(3.8, .35, 4400), marca='x.......', doc='Cuervos de la peste: fagot, campana de entierro y cuerdas frías')
+fiera('mamuts', 'escarcha', .9, [(58, -1, -18.5, -.1), (60, -1, -20, .2)], [(52, 0, -18.5, 0), (48, 0, -20.5, 0)], (48, '0 1 0 2 0 1 0 2', -23.5), ('X..X..X.', '.x..x..x', ('x...x...', lambda m, d, v, r: parche(38, .6, 1.8, .2, 500)(m, d, v, r), -22)), VI(260, 1300, -32, .9), rev=(3.4, .32, 5200), doc='Mamuts de hierro: tuba, coro y pasos que hacen temblar el hielo')
+fiera('coraza', 'abisal', .9, [(57, -1, -18.5, -.1), (68, 0, -21.5, .25)], [(48, 0, -18.5, 0), (60, -1, -20.5, -.2)], (47, '0 . 0 1 . 0 2 .', -24), ('X..xx..x', '..x..xx.', ('xx.xx.x.', tek(900, .025), -29)), y_(lambda t: t.fondo(mar(t.N, t.r), -33), ES(2, burbuja, -38)), rev=(2.6, .27, 5000), doc='Coraza carmesí: trombones, castañeteo de pinzas y mar')
+fiera('espinas', 'selvana', 1.0, [(40, 0, -18.5, -.1, SUAVE), (6, 0, -22, .2)], [(52, 0, -18.5, 0), (42, -1, -20.5, .15)], (46, '0 1 2 3 2 1 2 1', -23), ('X..x....', '.....xx.', ('....x...', lambda m, d, v, r: modal([(1400, 1, .04), (2600, .6, .03)], .2)*v, -31)), VI(180, 900, -37), modo='f#>f b>bb', rev=(3.4, .32, 5600), doc='Reina de las espinas: violín, clave y coro')
+fiera('hormigas', 'panal', .84, [(68, 0, -19, -.15), (12, 0, -20, .2)], [(61, -1, -18.5, 0, SUAVE), (48, 0, -21, .1)], (12, '0 1 0 2 0 1 0 3', -23), ('X.x.X.x.', 'x.xxx.xx', ('xxxxxxxx', tek(700, .02), -32)), ES(3, lambda r: AMB.bichos(r, 0), -40), rev=(1.8, .2, 5400), bajo='R . R . 5 . R .', marca='.x.x.x.x', doc='El hormiguero: marcha rápida de marimba y oboe')
+fiera('obsidiana', 'brasa', .76, [(57, -1, -18.5, -.1), (29, -1, -22.5, .25, ('lp', 3200))], [(52, 0, -18.5, 0), (60, -1, -20, .2)], (48, '0 0 1 0 0 1 0 2', -22.5), ('X.xX..xX', '..x.xx.x', ('....x...', yunque, -29)), y_(ES(.06, chispa, -36, .25), VI(90, 500, -37)), rev=(2.2, .24, 4600), sint=subg, bajo='R R R . R R 5 .', doc='Bestias de obsidiana: trombones, guitarra grave y fuego')
+fiera('arena', 'duna', .96, [(111, 0, -20.5, -.1, ('lp', 3600)), (42, -1, -20, .2)], [(52, 0, -18.5, 0), (48, 0, -20, .1)], (104, '0 1 0 2 0 1 3 1', -24.5), ('X..x..xx', '..x.xx..', ('.x.xx.x.', parche(170, .1, 1.3, .5, 2400), -27)), VI(300, 2200, -33, .6), rev=(3, .3, 5000), doc='Reyes de arena: duduk, coro y tormenta de arena')
+fiera('apocalipsis', 'calaca', 1.06, [(19, -1, -20, 0, ('lp', 3200)), (57, -1, -19.5, -.2)], [(52, 0, -18.5, 0), (42, -1, -20.5, .2)], (48, '0 1 2 0 1 2 0 1', -23), ('X..x..', '..xx.x', ('x.....', lambda m, d, v, r: modal([(174, 1, 2.2), (262, .6, 1.7), (415, .4, 1.1)], 2.8)*v, -28)), VI(130, 700, -35, .8), modo='', rev=(4, .36, 4400), doc='Jinetes del apocalipsis: órgano, metales, coro y campana')
+fiera('dragoncristal', 'prisma', .88, [(8, 0, -19, -.15), (60, 0, -20, .2)], [(52, 0, -18.5, 0), (48, 0, -20, 0)], (46, '0 1 2 3 4 5 4 2', -23), ('X..x..x.', '...xx..x', ('x...x...', lambda m, d, v, r: cristal(88, .6, v, r), -32)), ES(2.2, lambda r: modal([(f, .5, .5) for f in r.choice([2489, 3322, 3951, 4978], 3, False)], 1.8), -37, .9), rev=(3.2, .31, 7000), doc='Dragones de cristal: celesta, trompas y coro')
+fiera('salchichas', 'confite', .94, [(58, -1, -18.5, -.1), (21, 0, -21.5, .25)], [(56, 0, -18.5, 0, SUAVE), (57, -1, -20.5, -.2)], (21, '0 . 1 . 2 . 1 .', -25), ('X..xX..x', '..x...xx', ('.x.x.x.x', tubo(420, .06), -29)), ES(.05, chispa, -35, .25), rev=(1.6, .19, 5400), bajo='R . 5 . R . 5 .', marca='.x.x.x.x', doc='La fiesta de las salchichas: banda de metales, acordeón y brasas')
+fiera('peluches', 'farandula', 1.1, [(10, 0, -18.5, -.1), (42, -1, -21, .2)], [(53, 0, -19, 0), (40, 0, -21, .2, ('lp', 3600))], (45, '0 . 2 . 1 . 2 .', -23.5), ('X...x...', '......x.', ('..x...x.', lambda m, d, v, r: modal([(1500, 1, .03), (2400, .6, .02)], .15)*v, -32)), y_(ES(7, lambda r: AMB.maderas(r, 0), -37), VI(170, 800, -39, .7)), modo='', rev=(3.4, .33, 4800), marca='x...x...', doc='Peluches descosidos: caja de música, chelo y costuras que crujen')

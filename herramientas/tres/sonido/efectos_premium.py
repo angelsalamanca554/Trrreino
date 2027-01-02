@@ -1,7 +1,7 @@
 """Efectos de las animaciones propias de las 18 skins premium: son/p_<skin>.mp3. Cuándo suena cada uno lo dice sonidos-premium.js.
 Uso: python3 efectos_premium.py (después de efectos.py y efectos_skins.py)"""
 import sys
-sys.path.insert(0, '/home/claude/mus/m')
+sys.path.insert(0, str(__import__('pathlib').Path(__file__).resolve().parents[2]/'musica'))
 from efectos_skins import *
 import efectos_skins as ES, zlib
 V = lambda s: lambda k: np.interp(k, *s)                        # formas a mano: ((tiempos), (valores))

@@ -1,7 +1,7 @@
 """Efectos de sonido de Prolitopia 2.0. son/base.mp3 lleva los comunes y son/t_<tribu>.mp3 los propios de cada tribu: pisadas,
 golpe, piezas que llegan, rotura, voz y acorde de llegada. Uso: python3 efectos.py → escribe también ../son-datos.js"""
 import sys, pathlib, subprocess, json, re, zlib
-sys.path.insert(0, '/home/claude/mus/m')
+sys.path.insert(0, str(__import__('pathlib').Path(__file__).resolve().parents[2]/'musica'))
 from motor import *
 from motor import _S, _F
 import soundfile as sfi

@@ -43,6 +43,14 @@ Las letras del juego son Lilita One y Baloo 2 (licencia SIL Open Font), metidas 
 - **Subir de nivel**: «Mirar el mapa antes» cierra la ventana y deja pasear; no se puede jugar hasta elegir (`mira` en `src/ui.js`).
 - **Pruebas**: `herramientas/tutorial/juega.py` juega las lecciones tocando solo lo señalado; `partida.py` juega partidas enteras; `cmp.cjs` compara las reglas viejas con las nuevas.
 
+## La 2.2
+
+- **19 skins premium nuevas**: una más por tribu y dos en Musgo. El dibujo está en `herramientas/skins/premium/` (`p6.js` a `p16.js`, `monturas3.js` y `monturas4.js`); tras tocarlo, `elige.cjs` rehace `elegidas.js` y luego van `gen.cjs`, `empaqueta.py` y `herramientas/tres/build.py`, en ese orden.
+- **Sus animaciones**: `src/tres/premium4.js`, con moldes para mover, golpear, disparar, tomar y caer, y un ataque propio para cada gigante.
+- **Su sonido**: `efectos_skins.py` y `canciones_skins.py` en `herramientas/tres/sonido/`; la música, con `fiera()` en `herramientas/musica/premium.py`.
+- **Ruinas**: el cartel enseña el premio conseguido (`muestraBotin` en `src/ui.js`).
+- **Balsas**: ya no llevan a nadie encima, solo carga.
+
 ## La 2.1
 
 - **Modo para cuatro**: `cfg.libre` en `engine.js`, cada uno por su cuenta en el mapa de cuatro (`mundo4`). Da 3, 2, 1 y 0 monedas (`PREMIOS.cuatro`). `G.LIBRE_BONUS` iguala los asientos; lo mide `herramientas/equilibrio/cuatro.cjs`.
@@ -52,4 +60,3 @@ Las letras del juego son Lilita One y Baloo 2 (licencia SIL Open Font), metidas 
 - **Rendimiento**: los bots piensan en un hilo aparte (`AI.turnoSuave`), el suelo se guarda ya dibujado (`CAPA` en `ui.js`), la finura baja sola si el móvil no llega (`RIT`) y las láminas de tropas van aparte en `public/tropas/`.
 - **Ataques desde su casilla**: cuando la animación cuerpo a cuerpo metería a la tropa en el agua o en otra tropa, `cruza` (`teatro.js`) usa `lanzar` en su lugar.
 - **Reglas 15**: modo para cuatro. Las partidas empezadas antes siguen con las suyas.
-- **Segunda skin premium** (en marcha): las 36 propuestas están en `herramientas/skins/premium/p6.js` a `p11.js`, cada una en su bloque, y su galería la hace `herramientas/skins/galeria/`. Las elegidas pasan a `LISTA` en `gen.cjs`.

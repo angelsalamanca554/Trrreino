@@ -230,5 +230,81 @@
  "escarabajos": [
   "Escarabajos",
   "Escarabajos joya del bosque: caparazones brillantes, cuernos y mandíbulas."
+ ],
+ "acorazados": [
+  "Flota de acero",
+  "Barcos de guerra que han aprendido a andar, con un acorazado al mando."
+ ],
+ "dragones": [
+  "Clan del dragón",
+  "Cazadores vestidos con huesos de dragón y un torreón donde duerme el último."
+ ],
+ "verdugos": [
+  "Los verdugos",
+  "Encapuchados de acero y rojo en una ciudad con la cuchilla siempre en alto."
+ ],
+ "solares": [
+  "Colosos del sol",
+  "Estatuas de mármol y oro que despiertan con la primera luz."
+ ],
+ "tiempo": [
+  "Amos del tiempo",
+  "Autómatas de oro con relojes por cara, que paran el tiempo para golpear."
+ ],
+ "filos": [
+  "Filos del viento",
+  "Espadachines enmascarados y un templo rodeado de corrientes de aire."
+ ],
+ "estampida": [
+  "La estampida de mármol",
+  "Rinocerontes y elefantes de mármol blanco con vetas de oro."
+ ],
+ "jade": [
+  "Guardianes de jade",
+  "Leones de jade y oro que bajan de la pagoda para defenderla."
+ ],
+ "peste": [
+  "Cuervos de la peste",
+  "Médicos de la peste, plumas negras y un cuervo al que le crecen cabezas."
+ ],
+ "mamuts": [
+  "Mamuts de hierro",
+  "Mamuts con coraza y una fortaleza encima del más grande."
+ ],
+ "coraza": [
+  "Coraza carmesí",
+  "Cangrejos blindados en una fortaleza que cierra sus pinzas."
+ ],
+ "espinas": [
+  "Reina de las espinas",
+  "Caballeros de zarza al servicio de una reina con falda de pétalos."
+ ],
+ "hormigas": [
+  "El hormiguero",
+  "Hormigas soldado de rojo y negro, y una reina de mandíbulas enormes."
+ ],
+ "obsidiana": [
+  "Bestias de obsidiana",
+  "Fieras de cristal negro con fuego por dentro: aquí no queda nada humano."
+ ],
+ "apocalipsis": [
+  "Jinetes del apocalipsis",
+  "Segadores con fuego verde, caballos de hueso y la Parca en persona."
+ ],
+ "dragoncristal": [
+  "Dragones de cristal",
+  "Guerreros de cristal violeta y un dragón sobre las agujas."
+ ],
+ "salchichas": [
+  "La fiesta de las salchichas",
+  "Salchichas con muy malas pulgas que se han hecho con la parrilla."
+ ],
+ "peluches": [
+  "Peluches descosidos",
+  "Ositos y conejos remendados que ya no son nada monos."
+ ],
+ "arena": [
+  "Reyes de arena",
+  "Arena viva con máscaras de oro, levantada por un coloso que sale del remolino."
  ]
 }

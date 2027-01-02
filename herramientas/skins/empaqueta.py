@@ -9,7 +9,7 @@ def lee(d,q,k):
     return im.resize((max(1,round(q[1]*k)),max(1,round(q[2]*k))),Image.LANCZOS).convert('RGBA')
 # premium: se mueven y cuestan CARA monedas. Solo se pueden comprar las de VENTA; las demás viajan con el juego pero no salen en la tienda
 CARA=4
-FX={'kraken':'lluvia','midas':'oro','titanes':'chispa','ventisca':'nieve','maldito':'hojas','alien':'luz','fenixg':'ascuas','inframundo':'almas','unicornios':'estrellas','ajedrez':'oro','vacio':'chispav','lunalobo':'chispa','mechas2':'chispa','voraces':'luz','ballena':'nieve','megalodon':'burbujas','avispas':'oro','desayuno':'cereales'}
+FX={'kraken':'lluvia','midas':'oro','titanes':'chispa','ventisca':'nieve','maldito':'hojas','alien':'luz','fenixg':'ascuas','inframundo':'almas','unicornios':'estrellas','ajedrez':'oro','vacio':'chispav','lunalobo':'chispa','mechas2':'chispa','voraces':'luz','ballena':'nieve','megalodon':'burbujas','avispas':'oro','desayuno':'cereales','acorazados':'ascuas','dragones':'ascuas','verdugos':'almasr','solares':'oro','tiempo':'oro','filos':'luz','estampida':'oro','jade':'hojasj','peste':'plumas','mamuts':'nieve','coraza':'burbujas','espinas':'petalos','hormigas':'hojas','obsidiana':'ascuas','arena':'arena','apocalipsis':'almasv','dragoncristal':'estrellas','salchichas':'ascuas','peluches':'relleno'}
 VENTA=list(FX)
 def cambia(a,b):
     c=ImageChops.difference(a,b).split();return ImageChops.lighter(ImageChops.lighter(c[0],c[1]),ImageChops.lighter(c[2],c[3])).point(lambda v:255 if v>8 else 0).getbbox()

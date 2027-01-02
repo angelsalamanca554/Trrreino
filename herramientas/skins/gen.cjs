@@ -19,8 +19,8 @@ const mide=fn=>{F=[];M=[1,0,0,0,0,1,0,0,0,0,1,0];ST_=P=STYLES.tallado;fn();let r
 `;
 const piezas=['ayuda.js','s1.js','s2.js','s3.js','s4.js','s5.js','monturas.js','redisenos.js'].map(f=>fs.readFileSync(__dirname+'/'+f,'utf8')).join('\n');
 /* las premium: p0 a p5 son los dibujos de la galería y monturas.js y monturas2.js lo que les falta. Solo salen las que tienen montura, que son las de LISTA */
-const LISTA='kraken midas titanes ventisca maldito alien fenixg inframundo unicornios ajedrez vacio lunalobo mechas2 voraces ballena megalodon avispas desayuno'.split(' ');
-const lee=L=>L.map(f=>fs.readFileSync(__dirname+'/premium/'+f+'.js','utf8')).join('\n'),premium='const PRU_='+!!process.env.PRUEBA+';\n{'+lee(['p0','p1','p2','p3','p4','monturas'])+'\n{'+lee(['p5','monturas2','p6','p7','p8','p9','p10','p11','p12','p13','p14','p15','p16','monturas3','monturas4'].filter(f=>fs.existsSync(__dirname+'/premium/'+f+'.js')))+'}}\nfor(const k in SK_)if(!EX[k]&&!PRU_)delete SK_[k];\n';
+const LISTA='kraken midas titanes ventisca maldito alien fenixg inframundo unicornios ajedrez vacio lunalobo mechas2 voraces ballena megalodon avispas desayuno acorazados dragones verdugos solares tiempo filos estampida jade peste mamuts coraza espinas hormigas obsidiana arena apocalipsis dragoncristal salchichas peluches'.split(' ');
+const lee=L=>L.map(f=>fs.readFileSync(__dirname+'/premium/'+f+'.js','utf8')).join('\n'),premium='const PRU_='+!!process.env.PRUEBA+';\n{'+lee(['p0','p1','p2','p3','p4','monturas'])+'\n{'+lee(['p5','monturas2',...(process.env.PRUEBA?['p6','p7','p8','p9','p10','p11','p12','p13','p14','p15','p16','monturas3','monturas4']:['elegidas'])])+'}}\nfor(const k in SK_)if(!EX[k]&&!PRU_)delete SK_[k];\n';
 const post=premium+`
 /* ---------- el ejército entero con cada skin ---------- */
 const TB=[T,MEL,RAN,SHI,ARMOR,EMB,GRT,STF,MAD,LIGHT_,HEAVY,MACH];
@@ -78,7 +78,7 @@ const ROL={
  jinete:id=>jin(id,EX[id].j(),-2,0),caballero:id=>jin(id,EX[id].k(),-2,1),catapulta:id=>EX[id].m()};
 const MONT=/jinete|caball|catap|nutri|rapt|grifo$|escorp|morter|trine|manta|crisol|lente|bala|caracol/;
 const tropa=(id,base,kk)=>{const m=/^hidra(\\d)$/.exec(kk),k=m?'hidra':kk,e=EX[id]||{},rol=Object.keys(TRI.TRIBES[base].rep).find(r=>TRI.TRIBES[base].rep[r]===k)||k;let f,esc;
- if(BAR.includes(k)){esc=k==='daga'?1.12:k==='coloso'?.92:.86;f=()=>SPEC[k](id)}
+ if(BAR.includes(k)&&!(e.x||{})[k]){esc=k==='daga'?1.12:k==='coloso'?.92:.86;f=()=>SPEC[k](id)}
  else if(typeof (e.x||{})[k]==='function'){f=e.x[k];esc=/zancudo|saltarin/.test(k)?1:.92}
  else if((rol==='gigante'&&k!=='semilla')||k==='ent'){f=()=>SK_[id].G();esc=NUE.includes(base)?.88:.92}
  else if(k==='legionario'){f=()=>ROL.legionario(id);esc=1.12}

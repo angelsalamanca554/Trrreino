@@ -53,7 +53,26 @@ export const SKINS = {
  "escarabajos": "panal",
  "horrores": "farandula",
  "planetas": "prisma",
- "voltio": "brasa"
+ "voltio": "brasa",
+ "acorazados": "marea",
+ "apocalipsis": "calaca",
+ "coraza": "abisal",
+ "dragoncristal": "prisma",
+ "dragones": "colmillo",
+ "espinas": "selvana",
+ "estampida": "musgo",
+ "filos": "cefira",
+ "hormigas": "panal",
+ "jade": "musgo",
+ "mamuts": "escarcha",
+ "obsidiana": "brasa",
+ "peluches": "farandula",
+ "peste": "cienaga",
+ "salchichas": "confite",
+ "solares": "aurea",
+ "tiempo": "abaco",
+ "verdugos": "vispera",
+ "arena": "duna"
 };
 // Las que no cuestan lo normal
-export const CARAS = {"ajedrez": 4, "alien": 4, "fenixg": 4, "inframundo": 4, "kraken": 4, "maldito": 4, "midas": 4, "titanes": 4, "unicornios": 4, "vacio": 4, "ventisca": 4, "avispas": 4, "ballena": 4, "desayuno": 4, "lunalobo": 4, "mechas2": 4, "megalodon": 4, "voraces": 4};
+export const CARAS = {"ajedrez": 4, "alien": 4, "fenixg": 4, "inframundo": 4, "kraken": 4, "maldito": 4, "midas": 4, "titanes": 4, "unicornios": 4, "vacio": 4, "ventisca": 4, "avispas": 4, "ballena": 4, "desayuno": 4, "lunalobo": 4, "mechas2": 4, "megalodon": 4, "voraces": 4, "acorazados": 4, "apocalipsis": 4, "coraza": 4, "dragoncristal": 4, "dragones": 4, "espinas": 4, "estampida": 4, "filos": 4, "hormigas": 4, "jade": 4, "mamuts": 4, "obsidiana": 4, "peluches": 4, "peste": 4, "salchichas": 4, "solares": 4, "tiempo": 4, "verdugos": 4, "arena": 4};

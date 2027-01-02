@@ -23,7 +23,10 @@ s=s.replace("'#fff'","'#ffffff'")
 # que parpadeen las galletas de Confite
 s=s.replace("b(0,0,0,14,13,8,'#c07a3e');m2(q=>b(q*3,.8,4.4,2.4,2.8,.7,CHO));","b(0,0,0,14,13,8,'#c07a3e');hueso('ojos',{p:[0,.8,4.4]},()=>m2(q=>b(q*3,0,0,2.4,2.8,.7,CHO)));")
 s=s.replace("m2(q=>b(q*3,.8,3.9,2.4,2.8,.7,CHO));","hueso('ojos',{p:[0,.8,3.9]},()=>m2(q=>b(q*3,0,0,2.4,2.8,.7,CHO)));")
-P=json.loads((O/'src/partes.json').read_text());P['piezas']+='\n'+(R/'herramientas/skins/redisenos.js').read_text();P['post']=P['post'].replace(" else if(tipo==='luna')"," else if(tipo==='rayoV'){cy(0,15,0,3.4,2,'#eef2f6',2.6);cy(0,17.4,0,2.8,2,'#eef2f6',2);zig(0,29,0,.9,z)} else if(tipo==='luna')",1)
+P=json.loads((O/'src/partes.json').read_text());
+# las premium de la segunda vuelta (elige.cjs) van dentro del mismo bloque que las primeras
+k_='\n}}\nfor(const k in SK_)if(!EX[k])delete SK_[k];';assert P['post'].count(k_)==1;P['post']=P['post'].replace(k_,'\n'+(R/'herramientas/skins/premium/elegidas.js').read_text()+k_)
+P['piezas']+='\n'+(R/'herramientas/skins/redisenos.js').read_text();P['post']=P['post'].replace(" else if(tipo==='luna')"," else if(tipo==='rayoV'){cy(0,15,0,3.4,2,'#eef2f6',2.6);cy(0,17.4,0,2.8,2,'#eef2f6',2);zig(0,29,0,.9,z)} else if(tipo==='luna')",1)
 for a,c in [("function box(x,y,z,w,h,d,col,o={}){","col=RC(col);if(o.top)o={...o,top:RC(o.top)};"),("function rod(a,b,r1,r2,col,n=6,glow,tw=0){","col=RC(col);"),("function slab(pts,z,th,col,glow){","col=RC(col);")]:
     assert a in s,a
     s=s.replace(a,a+c)
@@ -34,6 +37,21 @@ def quita(t):
         i=0
         while True:
             m=re.compile(r'(?<=[,{\n ])'+re.escape(n)+r'\{').search(t,i)
+            if not m:break
+            d=0;p=m.end()-1
+            while True:
+                if t[p]=='{':d+=1
+                elif t[p]=='}':
+                    d-=1
+                    if d==0:break
+                p+=1
+            e=p+1
+            if t[e]==',':e+=1
+            t=t[:m.start()]+t[e:];i=m.start()
+    for n in ['to','torre','casa']:
+        i=0
+        while True:
+            m=re.compile(r'(?<=[,{\n ])'+n+r':\(\)=>\{').search(t,i)
             if not m:break
             d=0;p=m.end()-1
             while True:
@@ -74,6 +92,7 @@ for id in dict.fromkeys(re.findall(r"\nN_\('(\w+)'",sk)):
             if d==0:break
         p+=1
     sk=sk[:i]+sk[p+2:]
+q=" if(BAR.includes(k)){esc=";assert sk.count(q)==1;sk=sk.replace(q," if(BAR.includes(k)&&!(e.x||{})[k]){esc=")
 sk=sk.replace("'#fff'","'#ffffff'")
 (O/'skins.js').write_text(sk);import gzip;print('skins',len(sk),len(gzip.compress(sk.encode())))
 (O/'piezas.js').write_text(out)

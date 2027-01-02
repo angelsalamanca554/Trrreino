@@ -1,6 +1,6 @@
 /* ================= Las aceptadas de la tanda anterior, llevadas a la línea fiera =================
    fiero_ añade piezas a una skin que ya existe sin tocar lo que Ángel dio por bueno. */
-const fiero_=(id,o)=>{const s=SK_[id];for(const k of ['g','a','d','e','s','G','torre','casa']){if(!o[k])continue;const f=s[k].bind(s),x=o[k];s[k]=(...a)=>{f(...a);x(...a)}}for(const k in o.p||{})s[k]=o.p[k];EMB[id]=s.e;SHI[id]=s.s};
+const fiero_=(id,o)=>{const s=SK_[id];for(const k of ['g','a','d','e','s','G','torre','casa']){if(!o[k]||!s[k])continue;const f=s[k].bind(s),x=o[k];s[k]=(...a)=>{f(...a);x(...a)}}for(const k in o.p||{})s[k]=o.p[k];EMB[id]=s.e;SHI[id]=s.s};
 const ceño_=(x,y,z,w,c,g)=>m2(q=>{at({p:[q*x,y,z],rz:q*-.36},()=>{b(0,0,0,w,w*.5,.9,g,GL);b(0,w*.42,.2,w*1.2,w*.28,1.2,c)})});
 const homb_=(c,g)=>(w,s,d)=>{m2(q=>{b(q*w*.58,s*.96,0,w*.4,4.4,d*.96,c,{tx:.8,tz:.84});pun_([[q*w*.58,s*1.12,0],[q*w*.84,s*1.36,-1],[q*w*.86,s*1.7,-2]],c,1.9)});b(0,s*.56,d*.74,w*.24,s*.26,1,g,GL)};
 const puas_=(c)=>()=>m2(q=>{pun_([[q*7.4,7,1],[q*12,12,2],[q*11,18,3]],c,2.2);pun_([[q*7.4,-5,1],[q*11,-9,2]],c,1.8)});

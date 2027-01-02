@@ -1,7 +1,7 @@
 """Efectos propios de cada skin: son/t_<skin>.mp3, con los mismos nombres que los de las tribus (paso0-2, golpe, rompe, voz, pieza, listo).
 Cada skin dice de qué material está hecha y qué voz tiene. Uso: python3 efectos_skins.py (después de efectos.py)"""
 import sys
-sys.path.insert(0, '/home/claude/mus/m')
+sys.path.insert(0, str(__import__('pathlib').Path(__file__).resolve().parents[2]/'musica'))
 from variaciones import *            # por las voces y ambientes de la música
 import efectos as E
 from efectos import *
@@ -59,6 +59,7 @@ from premium import trueno as premium_trueno
 risa = lambda f=420, n=5, d=.1: np.concatenate([nrm(sum(np.sin(TAU*f*(1-.04*i)*k*T(d))*np.exp(-((f*k-1200)/700)**2) for k in range(1, 9))*np.hanning(int(d*SR))) for i in range(n)])
 mordisco = lambda: mete(.5, (0, 1, crac(600, 5000, .012)), (0, .8, madera(520, .03)), (.16, 1, crac(600, 5000, .012)), (.16, .9, madera(430, .03)), (.2, .5, blando(200)))
 campanilla = lambda m=96: banco(112, m, .3, .6) if 0 else mete(.9, (0, 1, metal(440*2**((m-69)/12), .35)[:38000]))
+hueso_r = lambda: mete(.5, *[(i*.07, .9, madera(R.uniform(900, 1500), .02)) for i in range(5)])
 # material, instrumento de las piezas y el acorde, tónica, escala, voz
 S_ = {
  'corsarios': ('madera', 21, 62, MEN, lambda: mete(1.0, (0, 1, coro_([50, 57], .22)), (.3, 1, coro_([53, 62], .5)))), 'fiordo': ('armadura', 60, 57, MEN, lambda: mete(1.1, (0, 1, banco(60, [45, 52], .75, .3)))), 'kraken': ('moco', 57, 50, MEN, lambda: mete(1.1, (0, 1, gru(46, 1.0, 420, 9)), *[(.1+i*.09, .5, nrm(burbuja(R))) for i in range(9)])),
@@ -79,6 +80,14 @@ S_ = {
  'vidriera': ('vidrio', 19, 76, MAY, lambda: mete(1.1, (0, 1, banco(14, 76, .5, .5)), (0, .6, coro_([64, 71], .6)))), 'planetas': ('cosmico', 99, 64, LID, lambda: mete(1.1, (0, 1, nrm(theremin(76, .9, 1, R))[:int(1.05*SR)]), (.15, .6, brillo_([88, 92, 95, 100])))), 'unicornios': ('vidrio', 98, 76, MAY, lambda: mete(1.1, *[(i*.05, .5, vidrio(m, .3)[:26000]) for i, m in enumerate((76, 80, 83, 88, 92, 95))], (.25, .7, risa(880, 5, .09)))),
  'burger': ('blando', 66, 60, MAY, lambda: mete(.8, (0, 1, campanilla(98)), (.25, 1, campanilla(98)))), 'helados': ('galleta', 114, 72, MAY, lambda: mete(1.0, *[(i*.13, .9, banco(9, m, .1, .3)) for i, m in enumerate((84, 88, 91, 88, 96))])), 'desayuno': ('cocina', 13, 72, MAY, lambda: mete(.8, (0, .8, madera(1400, .01)), (.1, .8, madera(1400, .01)), (.2, .8, madera(1400, .01)), (.34, 1, elastico(260, 900, .2, 30, .1)), (.36, .9, campanilla(100)[:16000]))),
  'cinemudo': ('papel', 3, 65, MAY, lambda: mete(1.0, *[(i*.045, .35, madera(1500, .006)) for i in range(20)], *[(i*.11, .8, banco(3, m, .08, .1)) for i, m in enumerate((77, 81, 84, 81, 89))])), 'horrores': ('feria', 10, 65, MEN, lambda: mete(1.15, (0, 1, risa(330, 8, .12)), (.05, .5, banco(82, [53, 54], .8, .2)))), 'ajedrez': ('madera', 6, 65, MEN, lambda: mete(.9, (0, 1, madera(360, .07)), (.22, 1, madera(300, .08)), (.4, .8, banco(6, [65, 68, 72], .3, .2)))),
+ # las de la segunda vuelta
+ 'acorazados': ('hierro', 57, 62, MEN, lambda: mete(1.1, (0, 1, banco(58, [38, 45], .8, .3)), (0, .5, motor_(.8, 52)))), 'dragones': ('hueso', 60, 57, MEN, lambda: mete(1.1, (0, 1, gru(62, 1.0, 760, 15)), (0, .5, E.B['fuego'][1]))), 'verdugos': ('armadura', 19, 60, MEN, lambda: mete(1.0, (0, 1, coro_([43, 50], .7)), (.1, .6, metal(900, .3)[:30000]))),
+ 'solares': ('oro', 56, 67, MAY, lambda: mete(1.1, (0, 1, coro_([60, 67, 72], .8)), (0, .6, banco(56, 79, .4, .3)))), 'tiempo': ('mecha', 11, 64, MEN, lambda: mete(1.1, *[(i*.11, .8, madera(1700 if i%2 else 1300, .012)) for i in range(6)], (.5, 1, banco(14, 76, .4, .4)))), 'filos': ('aire', 77, 69, LID, lambda: mete(.9, (0, 1, sopla(.35, 900, 5200, 1.4)), (.25, .9, metal(2100, .25)[:24000]), (.3, .6, coro_([69], .3)))),
+ 'estampida': ('piedra', 60, 58, MAY, lambda: mete(1.1, (0, 1, gru(78, .95, 560, 13)), *[(.1+i*.09, .6, bum(70, .12)) for i in range(8)])), 'jade': ('barro', 107, 58, MAY, lambda: mete(1.1, (0, 1, gru(88, .9, 820, 17)), (0, .7, nrm(gong(62, .8, 1, R))[:int(1.05*SR)]))), 'peste': ('hojas', 70, 55, MEN, lambda: mete(1.0, *[(i*.24, 1-.15*i, croa(520-i*40, .2)) for i in range(3)], (0, .4, sopla(.9, 300, 900, 2)))),
+ 'mamuts': ('hielo', 58, 74, MEN, lambda: mete(1.1, (0, 1, banco(57, [50, 53], .7, .3)), (0, .8, gru(70, .95, 900, 12)))), 'coraza': ('quitina', 57, 52, MEN, lambda: mete(.95, *[(i*.07, .9, madera(700+(i%2)*260, .03)) for i in range(7)], (.2, .7, gru(90, .7, 700, 24)))), 'espinas': ('planta', 6, 57, MEN, lambda: mete(1.1, (0, 1, coro_([57, 64], .7)), (.05, .6, sopla(.9, 1800, 500, 1.6)))),
+ 'hormigas': ('quitina', 12, 72, MEN, lambda: mete(.9, *[(i*.028, .4+.5*np.sin(np.pi*i/28), crac(1800+i*50, 7000, .006)) for i in range(28)], (.1, .7, gru(140, .6, 1700, 46)))), 'obsidiana': ('fuego', 57, 52, MEN, lambda: mete(1.1, (0, 1, gru(52, 1.0, 600, 11)), (0, .7, E.B['fuego'][1]))), 'arena': ('arena', 111, 62, HIJ, lambda: mete(1.1, (0, 1, sopla(1.0, 400, 2600, .8)), (.1, .7, coro_([50, 57], .6)))),
+ 'apocalipsis': ('hueso', 19, 57, MEN, lambda: mete(1.1, (0, 1, coro_([38, 45], .8)), (0, .7, sopla(1.0, 1200, 250, 1.5)), (.1, .5, hueso_r()))), 'dragoncristal': ('vidrio', 98, 76, MAY, lambda: mete(1.1, (0, 1, gru(120, .85, 1500, 19)), (.05, .7, brillo_([88, 92, 95, 100, 104])))), 'salchichas': ('cocina', 58, 72, MAY, lambda: mete(1.0, (0, 1, gru(110, .6, 1100, 26)), (.1, .8, chorro(.6, 2500, 7000)))),
+ 'peluches': ('tela', 10, 65, MEN, lambda: mete(1.1, (0, 1, gru(130, .7, 900, 20)), *[(.15+i*.1, .6, banco(10, m, .1, .2)) for i, m in enumerate((77, 76, 73, 71, 68))])),
 }
 ALTOS = {'midas': 12, 'mechas2': 0, 'kraken': 12, 'fiordo': 0}
 def skin_(k):

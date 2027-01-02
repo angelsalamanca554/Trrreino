@@ -23,4 +23,22 @@ for k in L:
 h=open('/tmp/prueba2/index.html').read()
 a="return f(u, o); }; })();</script>";assert a in h
 h=h.replace(a,"const q = /son\\/([ctp]_(\\w+))\\.mp3/.exec(s); if (q && TR[q[1]]) { const [d, n] = TR[q[1]]; JU[q[2]] = JU[q[2]] || f('son/k_' + q[2] + '.mp3').then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }); return JU[q[2]].then(b => new Response(b.slice(d, d + n))); } return f(u, o); }; const JU = {}, TR = "+json.dumps(T,separators=(',',':'))+"; })();</script>",1)
-open('/home/claude/p/index.html','w').write(h);print(len(L),'paquetes')
+# y las láminas de cada skin (la hoja, las tiras y el gigante), lo mismo: un paquete por skin; quedan sueltas la miniatura y la animada
+import shutil
+P='/home/claude/p/';A='/home/claude/copia/public/'
+for d in ('art','guia','musica','tropas','skins'):shutil.rmtree(P+d,ignore_errors=True);shutil.copytree(A+d,P+d)
+for f in glob.glob(P+'son/*'):
+    if os.path.basename(f)[:2] in ('c_','t_','p_') or os.path.basename(f)[:2]=='k_' and os.path.basename(f)[2:-4] not in L:os.remove(f)
+for f in glob.glob(S+'*.mp3'):
+    if os.path.basename(f)[:2] not in ('c_','t_','p_'):shutil.copy(f,P+'son/')
+Z={}
+for f in sorted(glob.glob(P+'skins/*.webp')):
+    n=os.path.basename(f)[:-5];k=n.split('-')[0]
+    if n.endswith(('-m','-v')):continue
+    if k+'-g' not in Z.get(k,{}) and not os.path.exists(P+f'skins/{k}-g.webp') or k in 'ajedrez avispas inframundo lunalobo megalodon unicornios ventisca'.split():continue   # estas van sueltas: ya caben
+    d=open(f,'rb').read();m=Z.setdefault(k,{});o=sum(x[1] for x in m.values());m[n]=[o,len(d)];open(P+f'skins/{k}-pak.webp','ab').write(d);os.remove(f)
+IM="""<script>(() => { const Z = @Z@, JU = {}, d = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src'); const pide = k => JU[k] = JU[k] || fetch('skins/' + k + '-pak.webp').then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); });
+Object.defineProperty(HTMLImageElement.prototype, 'src', {...d, set(u) { const q = /skins\\/(([a-z0-9]+)(?:-(?:c\\d+|g))?)\\.webp/.exec(u), z = q && Z[q[2]] && Z[q[2]][q[1]]; if (!z) { d.set.call(this, u); return; } pide(q[2]).then(b => d.set.call(this, URL.createObjectURL(new Blob([b.slice(z[0], z[0] + z[1])], {type: 'image/webp'}))), () => { delete JU[q[2]]; d.set.call(this, 'skins/no.webp'); }); }}); })();</script>""".replace('@Z@',json.dumps(Z,separators=(',',':')))
+h=h.replace('<meta name="theme-color"',IM+'<meta name="theme-color"',1)
+h=h.replace('</title>','</title><meta name="claude:search" content="Copia jugable de Prolitopia 2.2, juego de estrategia por turnos con tribus, ciudades y tropas en 3D, parecido a Polytopia. Todo desbloqueado para probarlo contra bots o en un solo móvil.">',1)
+open('/home/claude/p/index.html','w').write(h);print(len(L),'paquetes de sonido',len(Z),'de skins',sum(len(f) for _,_,f in os.walk(P)),'archivos')

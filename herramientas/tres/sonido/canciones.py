@@ -1,7 +1,7 @@
 """Las 18 canciones de conquista. Cada una sale del tema de su tribu y va a compás del bailecito: dos pasos de entrada,
 la ciudad cae en el primer golpe fuerte, baila y remata con el gesto final. Uso: python3 canciones.py [tribu…]"""
 import sys, pathlib, subprocess, json, math
-sys.path.insert(0, '/home/claude/mus/m')
+sys.path.insert(0, str(__import__('pathlib').Path(__file__).resolve().parents[2]/'musica'))
 from motor import *
 import soundfile as sf
 AQ = pathlib.Path(__file__).resolve().parent; OUT = AQ.parent/'son'
