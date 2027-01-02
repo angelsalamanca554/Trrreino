@@ -10,20 +10,23 @@ const api = async (path, body) => { const r = await fetch('/api/' + path, body ?
 web.create = (c, meta) => api(c + '/meta', meta).then(r => r.ok);
 web.seat = (c, i, v) => api(c + '/seat-' + i, v).then(r => r.ok);
 web.turn = (c, n, v) => api(c + '/turn-' + pad(n), v).then(r => r.ok || r.igual);
+web.vivo = (c, v) => api(c + '/vivo', v);
 web.read = (c, from) => api(c + '?desde=' + (from || 0));
-web.watch = function (c, cb, bad, from) { let stop = false, tm; const loop = async () => { if (stop) return;
-    if (!document.hidden) try { const r = await web.read(c, from()); if (!stop) cb(r); } catch (e) { bad(e); } tm = setTimeout(loop, document.hidden ? 15000 : 4000); };
-  const wake = () => { if (!document.hidden) { clearTimeout(tm); loop(); } }; document.addEventListener('visibilitychange', wake); loop(); return () => { stop = true; clearTimeout(tm); document.removeEventListener('visibilitychange', wake); }; };
+/* cada: cuántos ms hasta volver a preguntar. Lo que devuelve sirve para dejar de mirar, y su .ya para mirar ahora mismo */
+web.watch = function (c, cb, bad, from, cada) { let stop = false, tm, va = 0; const loop = async () => { if (stop || va) return; va = 1;
+    if (!document.hidden) try { const r = await web.read(c, from()); if (!stop) cb(r); } catch (e) { bad(e); } va = 0; clearTimeout(tm); if (!stop) tm = setTimeout(loop, document.hidden ? 15000 : cada ? cada() : 4000); };
+  const wake = () => { if (!document.hidden) { clearTimeout(tm); loop(); } }; document.addEventListener('visibilitychange', wake); loop(); return Object.assign(() => { stop = true; clearTimeout(tm); document.removeEventListener('visibilitychange', wake); }, {ya: wake}); };
 
 /* --- Base de datos del artefacto de Claude --- */
 function dbAdapter(db) {
   const D = {id: 'db', label: 'Claude'}, once = async (path, v) => { const d = db.doc(path), h = Math.random().toString(36).slice(2), a = await d.acquire({holder: h, ttlMs: 4000}); if (!a.acquired) return false;
     const s = await d.get(), x = s.data(); if (x && x.v) return JSON.stringify(x.v) === JSON.stringify(v); await d.set({v}); return true; };
   D.create = (c, m) => once('salas/' + c, m); D.seat = (c, i, v) => once('salas/' + c + '/sitios/' + i, v); D.turn = (c, n, v) => once('salas/' + c + '/turnos/' + pad(n), v);
+  D.vivo = (c, v) => db.doc('salas/' + c + '/vivo/ahora').set({v});
   const list = (q, n) => { const o = {}; q.docs.forEach(d => { const x = d.data(); if (x && x.v) o[+d.id] = x.v; }); return o; };
   D.read = async c => { const [m, s, t] = await Promise.all([db.doc('salas/' + c).get(), db.collection('salas/' + c + '/sitios').get(), db.collection('salas/' + c + '/turnos').limit(1000).get()]); const x = m.data(); return {meta: x && x.v || null, seats: list(s), turns: list(t)}; };
   D.watch = function (c, cb, bad) { const st = {seats: {}, turns: {}}; const e = x => bad(new Error('Se ha perdido la conexión (' + x.code + ')'));
-    const a = db.collection('salas/' + c + '/sitios').onSnapshot(q => { st.seats = list(q); cb({seats: st.seats, turns: st.turns}); }, e), b = db.collection('salas/' + c + '/turnos').limit(1000).onSnapshot(q => { st.turns = list(q); cb({seats: st.seats, turns: st.turns}); }, e); return () => { a(); b(); }; };
+    const a = db.collection('salas/' + c + '/sitios').onSnapshot(q => { st.seats = list(q); cb({seats: st.seats, turns: st.turns}); }, e), b = db.collection('salas/' + c + '/turnos').limit(1000).onSnapshot(q => { st.turns = list(q); cb({seats: st.seats, turns: st.turns}); }, e), v = db.doc('salas/' + c + '/vivo/ahora').onSnapshot(s => { const x = s.data(); if (x && x.v) cb({seats: st.seats, turns: st.turns, vivo: x.v}); }, () => {}); return () => { a(); b(); v(); }; };
   return D; }
 
 NET.online = null; NET.why = '';
