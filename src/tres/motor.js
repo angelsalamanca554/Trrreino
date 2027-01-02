@@ -14,7 +14,7 @@ prepara(); let perdido = false; lienzo.addEventListener('webglcontextlost', e =>
 let atado = null; const ata = m => { if (atado === m.id) return; atado = m.id; if (!buf[m.id]) { buf[m.id] = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf[m.id]); gl.bufferData(gl.ARRAY_BUFFER, m.v, gl.STATIC_DRAW); } else gl.bindBuffer(gl.ARRAY_BUFFER, buf[m.id]); [[3, 0], [3, 12], [3, 24], [2, 36]].forEach(([n, o], i) => gl.vertexAttribPointer(at[i], n, gl.FLOAT, false, 44, o)); };
 const B = new Float32Array(240), manda = W => { let j = 0; for (const w of W) for (let i = 0; i < 12; i++) B[j++] = w[i]; gl.uniform4fv(U.B, j === 240 ? B : B.subarray(0, j)); };
 const cubo = T3.modelo('cubo'), luzC = T3.modelo('cubol'); /* corte: [suelo, techo] entre los que se ve; tinte: [r, g, b, cuánto] */
-const corte = a => { const c = a.corte; gl.uniform2f(U.Y, c ? c[0] : -1e4, c ? c[1] ?? 1e4 : 1e4); }, vivo = a => a.m.cuadro ? a.m.cuadro(performance.now() / 3240) : a.m; const st = {ms: 0, n: 0, tri: 0};
+const corte = a => { const c = a.corte; gl.uniform2f(U.Y, c ? c[0] : -1e4, c ? c[1] ?? 1e4 : 1e4); }, vivo = a => a.m.cuadro ? a.m.cuadro(performance.now() / 3000) : a.m; const st = {ms: 0, n: 0, tri: 0};
 /* lo que ocupa de verdad un actor ya puesto en su postura, en unidades de tropa desde el origen: [x0, x1, arriba, abajo], con su sombra. De cada hueso se guarda la caja que envuelve sus piezas */
 const cajas = m => { if (m.cj) return m.cj; const v = m.v, L = []; for (let i = 0; i < v.length; i += 11) { const c = L[v[i + 10]] = L[v[i + 10]] || [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; for (let j = 0; j < 3; j++) { const q = v[i + j]; if (q < c[j]) c[j] = q; if (q > c[j + 3]) c[j + 3] = q; } } return m.cj = L; };
 const ocupa = a => { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; const L = cajas(vivo(a)); for (let h = 0; h < L.length; h++) { const c = L[h], w = a.W[h]; if (!c || !w) continue; for (let i = 0; i < 8; i++) { const p = c[i & 1 ? 3 : 0], q = c[i & 2 ? 4 : 1], r = c[i & 4 ? 5 : 2], X = w[0] * p + w[1] * q + w[2] * r + w[3], Y = w[4] * p + w[5] * q + w[6] * r + w[7], Z = w[8] * p + w[9] * q + w[10] * r + w[11], y = Z * SP - Y * CP; if (X < x0) x0 = X; if (X > x1) x1 = X; if (y < y0) y0 = y; if (y > y1) y1 = y; if (Y > 0 && !a.sinSombra) { const sx = X + Y * .5, sy = (Z - Y * .3) * SP; if (sx > x1) x1 = sx; if (sy < y0) y0 = sy; if (sy > y1) y1 = sy; } } } return x0 > x1 ? null : [x0, x1, y0, y1]; };
@@ -40,5 +40,5 @@ function celda(X, Y, w, h, cam, actores, trozos, halo) { gl.viewport(X, alto - Y
 }
 /* suelta de la tarjeta gráfica los modelos que digan */
 const suelta = f => { for (const id in buf) if (id.includes(':') && f(id)) { gl.deleteBuffer(buf[id]); delete buf[id]; if (atado === id) atado = null; } };
-return {ok: true, ocupa, suelta, pinta, limpia, celda, copia, precalienta: id => { const m = T3.modelo(id); (m.cuadro ? [m.cuadro(0)] : [m]).forEach(ata); }, SP, CP, PX, st};
+return {ok: true, ocupa, cajas, suelta, pinta, limpia, celda, copia, precalienta: id => { const m = T3.modelo(id); (m.cuadro ? [m.cuadro(0)] : [m]).forEach(ata); }, SP, CP, PX, st};
 })();
