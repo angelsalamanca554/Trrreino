@@ -9,12 +9,14 @@ const web = {id: 'web', label: 'servidor propio'};
 const api = async (path, body) => { const r = await fetch('/api/' + path, body ? {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(body)} : {cache: 'no-store'}); if (!r.ok && r.status !== 409) { let m = ''; try { m = (await r.json()).error; } catch (e) {} throw new Error(m || 'El servidor no responde (' + r.status + ')'); } return r.json(); };
 web.create = (c, meta) => api(c + '/meta', meta).then(r => r.ok);
 web.seat = (c, i, v) => api(c + '/seat-' + i, v).then(r => r.ok);
-web.turn = (c, n, v) => api(c + '/turn-' + pad(n), v).then(r => r.ok || r.igual);
+/* a: a quién le toca después, para que el servidor le avise */
+web.turn = (c, n, v) => api(c + '/turn-' + pad(n) + (v.e ? '?a=' + (v.e.o ? 'fin' : v.e.c) : ''), v).then(r => r.ok || r.igual);
 web.vivo = (c, v) => api(c + '/vivo', v);
-web.read = (c, from) => api(c + '?desde=' + (from || 0));
+/* ya: dentro de la partida basta con el turno que se espera y lo que va haciendo el rival, que al servidor le cuesta mucho menos */
+web.read = (c, from, ya) => api(c + '?desde=' + (from || 0) + (ya ? '&j=1' : ''));
 /* cada: cuántos ms hasta volver a preguntar. Lo que devuelve sirve para dejar de mirar, y su .ya para mirar ahora mismo */
-web.watch = function (c, cb, bad, from, cada) { let stop = false, tm, va = 0; const loop = async () => { if (stop || va) return; va = 1;
-    if (!document.hidden) try { const r = await web.read(c, from()); if (!stop) cb(r); } catch (e) { bad(e); } va = 0; clearTimeout(tm); if (!stop) tm = setTimeout(loop, document.hidden ? 15000 : cada ? cada() : 4000); };
+web.watch = function (c, cb, bad, from, cada, ya) { let stop = false, tm, va = 0; const loop = async () => { if (stop || va) return; va = 1;
+    if (!document.hidden) try { const r = await web.read(c, from(), ya); if (!stop) cb(r); } catch (e) { bad(e); } va = 0; clearTimeout(tm); if (!stop) tm = setTimeout(loop, document.hidden ? 15000 : cada ? cada() : 4000); };
   const wake = () => { if (!document.hidden) { clearTimeout(tm); loop(); } }; document.addEventListener('visibilitychange', wake); loop(); return Object.assign(() => { stop = true; clearTimeout(tm); document.removeEventListener('visibilitychange', wake); }, {ya: wake}); };
 
 /* --- Base de datos del artefacto de Claude --- */

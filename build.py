@@ -24,4 +24,7 @@ cab = (b / 'src/cabecera-web.html').read_text()
 v = hashlib.sha1((h + cab).encode()).hexdigest()[:7]  # la versión sale del contenido: el juego la compara con version.txt para saber si hay una nueva
 (b / 'public/index.html').write_text(h.replace('<style>', cab.replace('%VERSION%', v) + '<style>', 1))
 (b / 'public/version.txt').write_text(v + '\n')
+# la huella de cada dibujo y cada sonido, para que el móvil los guarde y solo baje los que cambian
+H = {'/' + str(f.relative_to(b / 'public')): hashlib.sha1(f.read_bytes()).hexdigest()[:6] for f in sorted((b / 'public').rglob('*')) if f.suffix in ('.webp', '.mp3', '.png')}
+(b / 'public/sw.js').write_text((b / 'src/sw.js').read_text().replace('/*HUELLAS*/', ','.join(f"'{k}':'{x}'" for k, x in H.items())))
 print('public/index.html', len(h), 'versión', v)

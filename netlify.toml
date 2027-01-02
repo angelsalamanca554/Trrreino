@@ -17,3 +17,14 @@
   for = "/tropas/*"
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
+
+# la primera visita no tiene guardián todavía: un día de caché para los dibujos de las skins evita volver a preguntar por ellos
+[[headers]]
+  for = "/skins/*"
+  [headers.values]
+    Cache-Control = "public, max-age=86400"
+
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"

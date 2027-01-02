@@ -4,6 +4,7 @@ import '../../src/engine.js';
 import '../../src/ai.js';
 import { SKINS, CARAS } from './skins.mjs';
 import { amigos, online, sientate, levanta } from './amigos.mjs';
+import { avisos, empuja } from './empuja.mjs';
 const G = globalThis.TRI, AI = globalThis.TRI_AI;
 export const INICIO = 2, PRECIO = 1, PRECIO_SKIN = 2; // monedas al empezar y lo que cuesta una tribu y una skin normal (las premium, en CARAS); lo que da cada puesto está en G.PREMIOS (src/engine.js)
 const err = (error, status = 400) => ({ status, body: { error } });
@@ -29,6 +30,11 @@ const asientos = meta => [0, 1, 2, 3].slice(0, meta && [2, 4].includes(meta.np) 
 export function repite(meta, seats, turns) { const u = [], ids = asientos(meta), cfg = { ...meta, players: ids.map(k => { let t = seats[k].tribe; if (!G.TRIBES[t] || u.includes(t)) { const L = G.TRIBE_KEYS.filter(q => !ids.some(z => seats[z].tribe === q) && !u.includes(q)); t = L[Math.abs(meta.seed | 0) % L.length]; } u.push(t); return { name: String(seats[k].name).slice(0, 14), tribe: t, bot: !!seats[k].bot, ...(seats[k].bot && meta.niv ? { niv: String(meta.niv) } : {}) }; }) };
   const s = G.create(cfg); let n = 0, nb = 0, tope = 0; while (!s.over && tope++ < 3000) { if (s.players[s.cur].bot) { /* lo que pensó un bot pro viene ya hecho en el siguiente turno de una persona: rehacerlo aquí tardaría demasiado */ const p = s.cur, L = s.players[p].niv === 'pro' && turns[n] && Array.isArray(turns[n].b) ? turns[n].b[nb++] : null; if (Array.isArray(L)) for (const a of L) { if (s.over || s.cur !== p) break; G.apply(s, a, []); } if (!s.over && s.cur === p) { if (s.players[p].niv === 'pro' && Array.isArray(L)) G.apply(s, ['E'], []); else AI.turn(s); } continue; } nb = 0; const v = turns[n++]; if (!v || !Array.isArray(v.a)) return null; for (const a of v.a) { if (s.over) break; G.apply(s, a, []); } } return s.over ? { w: s.over.w, tribus: u, orden: G.puestos(s), gan: ids.filter(i => G.gano(s, i)) } : null; }
 
+/* avisa a quien le toca (o a todos, si la partida ha acabado) después de subir un turno */
+export async function avisaTurno(store, code, sitio, quita, envia) {
+  const ids = sitio === 'fin' ? [0, 1, 2, 3] : [sitio], S = await Promise.all([0, 1, 2, 3].map(i => store.get(code + '/seat-' + i, { type: 'json' }))), otros = i => S.filter((x, k) => x && k !== i).map(x => x.name);
+  await Promise.all(ids.filter(i => i !== quita && S[i] && S[i].p).map(i => empuja(store, S[i].p, { c: code, t: sitio === 'fin' ? 'La partida ha terminado' : 'Te toca', b: 'Contra ' + otros(i).join(otros(i).length > 2 ? ', ' : ' y ') }, cambia, envia)));
+}
 /* quien se sienta en una sala la tiene entre las suyas */
 export const apuntaSala = (store, id, code) => cambia(store, id, p => sientate(p, code));
 /* la skin con la que se sienta alguien: solo si es suya y es de la tribu que lleva */
@@ -40,6 +46,7 @@ export async function perfiles(op, b, store, sala) {
   if (op === 'entrar') { const id = slug(b.n); if (!id) return err('Escribe tu nombre'); let s = null, falla = null; const r = await cambia(store, id, p => { falla = null; if (p.hasta > Date.now()) return err('Demasiados intentos. Espera unos minutos.', 429); if (!igual(p.h, hash(b.c, p.sal))) { falla = err('La contraseña no es correcta', 401); if (++p.mal >= 8) { p.mal = 0; p.hasta = Date.now() + 300000; } return; } p.mal = 0; s = sesion(p); }); if (r.error) return r.error; return falla || { body: { tk: id + '.' + s, ...vista(r.p) } }; }
   const q = await quien(store, b.tk); if (!q) return err('Vuelve a entrar en tu perfil', 401);
   const am = await amigos(op, b, q, store, { cambia, clave, slug, err }); if (am) return am;
+  const av = await avisos(op, b, q, store, cambia); if (av) return av;
   if (op === 'yo') return { body: vista(q.p) };
   if (op === 'salir') { const h = sha(String(b.tk).split('.')[1]); await cambia(store, q.id, p => { p.s = p.s.filter(x => x !== h); }); return { body: { ok: true } }; }
   /* una skin: hace falta tener ya su tribu. Los perfiles antiguos no traen la lista k */
