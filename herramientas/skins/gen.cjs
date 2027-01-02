@@ -20,7 +20,7 @@ const mide=fn=>{F=[];M=[1,0,0,0,0,1,0,0,0,0,1,0];ST_=P=STYLES.tallado;fn();let r
 const piezas=['ayuda.js','s1.js','s2.js','s3.js','s4.js','s5.js','monturas.js','redisenos.js'].map(f=>fs.readFileSync(__dirname+'/'+f,'utf8')).join('\n');
 /* las premium: p0 a p5 son los dibujos de la galería y monturas.js y monturas2.js lo que les falta. Solo salen las que tienen montura, que son las de LISTA */
 const LISTA='kraken midas titanes ventisca maldito alien fenixg inframundo unicornios ajedrez vacio lunalobo mechas2 voraces ballena megalodon avispas desayuno'.split(' ');
-const lee=L=>L.map(f=>fs.readFileSync(__dirname+'/premium/'+f+'.js','utf8')).join('\n'),premium='{'+lee(['p0','p1','p2','p3','p4','monturas'])+'\n{'+lee(['p5','monturas2'])+'}}\nfor(const k in SK_)if(!EX[k])delete SK_[k];\n';
+const lee=L=>L.map(f=>fs.readFileSync(__dirname+'/premium/'+f+'.js','utf8')).join('\n'),premium='const PRU_='+!!process.env.PRUEBA+';\n{'+lee(['p0','p1','p2','p3','p4','monturas'])+'\n{'+lee(['p5','monturas2','p6','p7','p8','p9','p10','p11','monturas3','monturas4'].filter(f=>fs.existsSync(__dirname+'/premium/'+f+'.js')))+'}}\nfor(const k in SK_)if(!EX[k]&&!PRU_)delete SK_[k];\n';
 const post=premium+`
 /* ---------- el ejército entero con cada skin ---------- */
 const TB=[T,MEL,RAN,SHI,ARMOR,EMB,GRT,STF,MAD,LIGHT_,HEAVY,MACH];
@@ -115,7 +115,7 @@ const mundo=id=>{const q=PX[id],s=SK_[id],R=TERR[id].r,g=f=>()=>at({ry:-Math.PI/
 const muestra=(id,base)=>()=>{const s=SK_[id],cd=ciudad(id,5);at({ry:-Math.PI/4},()=>suelo({...s,pl:0,te:0}));at({p:[0,0,-27*1.414*.707]},()=>at({k:1.12},cd.f));LIBRE=F.length;const r=TRI.TRIBES[base].rep,q=k=>tropa(id,base,r[k]||k);[['arquero',-31,31],['guerrero',0,52],['defensor',33,33]].forEach(([k,x,z])=>at({p:[x,0,z],k:.86},q(k)))};
 /* datos que viajan con el juego: tribu, nombre, suelo, montes y edificio */
 const ficha=id=>{const s=SK_[id],n=s.noche||[1,1,1],tn=c=>'#'+rgb(c).map((v,i)=>Math.round(Math.min(255,v*n[i])).toString(16).padStart(2,'0')).join(''),a=rgb(s.gr),z=rgb(s.gr2||s.gr),dif=Math.hypot(a[0]-z[0],a[1]-z[1],a[2]-z[2]),{r,...m}=TERR[id];return{t:s.t,n:s.n,g:tn(s.gr),...(dif>40?{g2:tn(s.gr2)}:{}),r,m,e:EDIF[id]}};
-module.exports={gig:t=>TRI.TRIBES[t].rep.gigante==='semilla'?'ent':TRI.TRIBES[t].rep.gigante,mundo,PX,tiempo:t=>{TT=t},muestra,ficha,saca,tropa,ciudad,bosque,GR_,SK_,EX,edi:id=>()=>at({ry:-Math.PI/4},()=>SK_[id].edi()),mide};`;
+module.exports={F_:()=>F,at,TRI,R0,gig:t=>TRI.TRIBES[t].rep.gigante==='semilla'?'ent':TRI.TRIBES[t].rep.gigante,mundo,PX,tiempo:t=>{TT=t},muestra,ficha,saca,tropa,ciudad,bosque,GR_,SK_,EX,edi:id=>()=>at({ry:-Math.PI/4},()=>SK_[id].edi()),mide};`;
 const m=new module.constructor();m.paths=module.paths;m.filename=__dirname+'/_todo.cjs';m._compile(pre+src+'\n{'+raster+piezas+post+'}',__dirname+'/_todo.cjs');const X=m.exports;module.exports=X;
 if(require.main===module){let TT;{const w={};new Function('window',fs.readFileSync(R+'../../src/tropas.js','utf8'))(w);TT=w.TRI_TROPAS}
  const L=process.argv[2]?process.argv[2].split(','):Object.keys(X.SK_),SE=process.env.SOLO?process.env.SOLO.split(','):null;

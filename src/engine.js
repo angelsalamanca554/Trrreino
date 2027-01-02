@@ -258,7 +258,7 @@ const TRIBES = G.TRIBES = {
 G.tinfo = (tr, k) => { const x = (TRIBES[tr].tn || {})[k]; return {n: x ? x[0] : TECH[k].n, d: x ? x[1] : TECH[k].d}; };
 G.TRIBE_KEYS = Object.keys(TRIBES);
 G.SEAT_BONUS = [0, 1, 1];
-G.LIBRE_BONUS = [0, 1, 1, 1]; // cuatro, cada uno por su cuenta
+G.LIBRE_BONUS = [2, 1, 1, 1]; // cuatro, cada uno por su cuenta
 G.EQ_BONUS = [0, 1, 1, 1]; // por equipos juegan alternos: 1.º y 3.º contra 2.º y 4.º
 G.DUEL_BONUS = [0, 1];
 G.DUEL_ST5 = {marea: 2, vispera: 2, aurea: 3, abaco: 2, musgo: 2, escarcha: -3, abisal: 1, brasa: -2, duna: -2, calaca: -1, confite: -4, farandula: -2, colmillo: 6, cefira: 3}; // ajuste de estrellas iniciales solo en duelo (versión 5)
