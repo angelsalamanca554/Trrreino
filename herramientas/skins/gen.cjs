@@ -8,12 +8,13 @@ rep("function slab(pts,z,th,col,glow){","function slab(pts,z,th,col,glow){col=RC
 const pre=`let TT=0;const PX={};let RMAP=null,GRISES=0;const RC=c=>{if(GRISES){const q=[1,3,5].map(i=>parseInt(c.substr(i,2),16)),v=Math.round(Math.min(255,(q[0]*.36+q[1]*.5+q[2]*.14)*1.06)).toString(16).padStart(2,'0');return'#'+v+v+v}if(!RMAP)return c;let bd=2600,r=c;const q=[1,3,5].map(i=>parseInt(c.substr(i,2),16));for(const k in RMAP){const p=[1,3,5].map(i=>parseInt(k.substr(i,2),16)),d=(p[0]-q[0])**2+(p[1]-q[1])**2+(p[2]-q[2])**2;if(d<bd){bd=d;r=RMAP[k]}}return r};const tinte=(m,f)=>{const a=RMAP;RMAP=m;f();RMAP=a};\n`;
 const raster=`
 /* rasteriza a RGBA recortado; ox, oy = dónde cae el origen. sombra: la del mapa, proyectada hacia la derecha */
-let LIBRE=1e9;function saca(fn,S,o={}){LIBRE=1e9;F=[];M=[1,0,0,0,0,1,0,0,0,0,1,0];ST_=P=STYLES.tallado;fn();const sx=p=>p[0],sy=p=>-p[1]*CP+p[2]*SP,som=p=>[p[0]+p[1]*.5,(p[2]-p[1]*.22)*SP];let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+let LIBRE=1e9,PISO=0;function saca(fn,S,o={}){LIBRE=1e9;PISO=0;F=[];M=[1,0,0,0,0,1,0,0,0,0,1,0];ST_=P=STYLES.tallado;fn();const sx=p=>p[0],sy=p=>-p[1]*CP+p[2]*SP,som=p=>[p[0]+p[1]*.5,(p[2]-p[1]*.22)*SP];let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
  for(const f of F)for(const p of f.p){const X=sx(p),Y=sy(p),s=o.sombra?som(p):[X,Y];x0=Math.min(x0,X,s[0]);x1=Math.max(x1,X,s[0]);y0=Math.min(y0,Y,s[1]);y1=Math.max(y1,Y,s[1])}x0=Math.floor(x0)-1;y0=Math.floor(y0)-1;x1=Math.ceil(x1)+1;y1=Math.ceil(y1)+1;const W=Math.round((x1-x0)*S),Hh=Math.round((y1-y0)*S);
  const tri=(s,px)=>{for(let t=1;t<s.length-1;t++){const a=s[0],b=s[t],d=s[t+1],den=(b[1]-d[1])*(a[0]-d[0])+(d[0]-b[0])*(a[1]-d[1]);if(Math.abs(den)<1e-6)continue;const xa=Math.max(0,Math.floor(Math.min(a[0],b[0],d[0]))),xb=Math.min(W-1,Math.ceil(Math.max(a[0],b[0],d[0]))),ya=Math.max(0,Math.floor(Math.min(a[1],b[1],d[1]))),yb=Math.min(Hh-1,Math.ceil(Math.max(a[1],b[1],d[1])));for(let y=ya;y<=yb;y++)for(let x=xa;x<=xb;x++){const w1=((b[1]-d[1])*(x+.5-d[0])+(d[0]-b[0])*(y+.5-d[1]))/den,w2=((d[1]-a[1])*(x+.5-d[0])+(a[0]-d[0])*(y+.5-d[1]))/den,w3=1-w1-w2;if(w1<-.001||w2<-.001||w3<-.001)continue;px(y*W+x,w1*a[2]+w2*b[2]+w3*d[2])}}};
- const Z=new Float32Array(W*Hh).fill(-1e9),D=Buffer.alloc(W*Hh*4),nt=o.noche||[1,1,1];
- for(let fi=0;fi<F.length;fi++){const f=F[fi],n=f.n;if(n[1]*SP+n[2]*CP<=0)continue;const k=f.glow?1.12:.6+.55*Math.max(0,dot(n,LIGHT)),t=f.glow||fi>=LIBRE?[1,1,1]:nt,c=rgb(f.col).map((v,j)=>Math.min(255,v*k*t[j]+(k<.8&&j===2?14:0)));tri(f.p.map(p=>[(sx(p)-x0)*S,(sy(p)-y0)*S,p[2]*CP+p[1]*SP]),(i,z)=>{if(z>Z[i]){Z[i]=z;const q=i*4;D[q]=c[0];D[q+1]=c[1];D[q+2]=c[2];D[q+3]=255}})}
+ const PI_=o.piso?new Uint8Array(W*Hh):null;const Z=new Float32Array(W*Hh).fill(-1e9),D=Buffer.alloc(W*Hh*4),nt=o.noche||[1,1,1];
+ for(let fi=0;fi<F.length;fi++){const f=F[fi],n=f.n;if(n[1]*SP+n[2]*CP<=0)continue;const k=f.glow?1.12:.6+.55*Math.max(0,dot(n,LIGHT)),t=f.glow||fi>=LIBRE?[1,1,1]:nt,c=rgb(f.col).map((v,j)=>Math.min(255,v*k*t[j]+(k<.8&&j===2?14:0)));tri(f.p.map(p=>[(sx(p)-x0)*S,(sy(p)-y0)*S,p[2]*CP+p[1]*SP]),(i,z)=>{if(z>Z[i]){Z[i]=z;if(PI_)PI_[i]=fi<PISO?1:0;const q=i*4;D[q]=c[0];D[q+1]=c[1];D[q+2]=c[2];D[q+3]=255}})}
  if(o.sombra){const so=new Uint8Array(W*Hh);for(const f of F)tri(f.p.map(p=>{const s=som(p);return[(s[0]-x0)*S,(s[1]-y0)*S,0]}),i=>{so[i]=1});for(let i=0;i<so.length;i++)if(so[i]&&!D[i*4+3]){D[i*4]=12;D[i*4+1]=35;D[i*4+2]=50;D[i*4+3]=61}}
+ if(PI_){const so=new Uint8Array(W*Hh);for(let fi=PISO;fi<F.length;fi++)if(!F[fi].glow)tri(F[fi].p.map(p=>{const s=som(p);return[(s[0]-x0)*S,(s[1]-y0)*S,0]}),i=>{so[i]=1});for(let i=0;i<so.length;i++)if(so[i]&&PI_[i]){D[i*4]*=.7;D[i*4+1]*=.72;D[i*4+2]*=.78}}
  return{W,H:Hh,D,ox:-x0*S,oy:-y0*S}}
 const mide=fn=>{F=[];M=[1,0,0,0,0,1,0,0,0,0,1,0];ST_=P=STYLES.tallado;fn();let r=0,h=0;for(const f of F)for(const p of f.p){r=Math.max(r,Math.abs(p[0]),Math.abs(p[2]));h=Math.max(h,p[1])}F=[];return[r,h]};
 `;
@@ -113,9 +114,23 @@ const mundo=id=>{const q=PX[id],s=SK_[id],R=TERR[id].r,g=f=>()=>at({ry:-Math.PI/
   mina:g(()=>{at({p:[-3,0,-6],k:rk*.86},()=>s.roc(0));at({p:[0,0,25],k:1.05},()=>{b(0,10,-7,25,20,14,mix(R,-.12));b(0,8,.4,16,16,1,'#17121a',RW);m2(q=>b(q*9,9,1,4,18,4,q.v||PX[id].v));b(0,18.4,1,24,4.6,5,PX[id].v);b(0,5,9,11,7,9,'#6d7780',{tx:1.15});[[-2.4,7],[2.6,10],[0,8]].forEach((p,i)=>b(p[0],10,p[1],4.6,4,4.6,'#ffcf45',GR))})})}};
 /* la tarjeta de la tienda: el suelo, la capital y tres tropas; lo demás se descubre jugando */
 const muestra=(id,base)=>()=>{const s=SK_[id],cd=ciudad(id,5);at({ry:-Math.PI/4},()=>suelo({...s,pl:0,te:0}));at({p:[0,0,-27*1.414*.707]},()=>at({k:1.12},cd.f));LIBRE=F.length;const r=TRI.TRIBES[base].rep,q=k=>tropa(id,base,r[k]||k);[['arquero',-31,31],['guerrero',0,52],['defensor',33,33]].forEach(([k,x,z])=>at({p:[x,0,z],k:.86},q(k)))};
+/* el escaparate de las premium: la capital de cerca con su montaña, sus árboles, su edificio, la fruta y los animales de su tierra, y tres tropas delante. Sin sombra en el aire: PISO separa el suelo de lo demás */
+const escaparate=(id,base)=>{const s=SK_[id],e=EX[id]||{},q=PX[id],R=TERR[id].r,P_=s.pl||'#c9b48c',E=ESC_[id]||{},Q={r0:()=>s.roc(0),r1:()=>s.roc(1),to:()=>s.torre(),c0:()=>s.casa(0),c1:()=>s.casa(1),c2:()=>s.casa(2),c3:()=>s.casa(3),a0:()=>s.arb(0),a1:()=>s.arb(1),a2:()=>s.arb(2),ed:()=>s.edi(),fr:()=>q.fr(),an:()=>q.an()},D={},t0=TT;TT=0;for(const k in Q)D[k]=mide(Q[k]);TT=t0;
+ const cabe=(k,x,z,r,h,o={})=>at({p:[x,o.y||0,z],k:Math.min(r/D[k][0],h/D[k][1]),ry:o.ry||0},Q[k]);return()=>{
+ at({ry:-Math.PI/4},()=>{suelo({...s,pl:0,te:0});const g=s.gr2||mix(s.gr,-.12),g3=mix(s.gr,.14);[[-52,-8,9,6],[-14,54,11,5],[50,18,6,10],[18,-52,10,6],[52,48,7,6],[-50,50,6,7],[30,54,8,4]].forEach(([x,z,w,d],i)=>C(x,0,z,w,.5,d,i%2?g3:mix(g,-.06),RW))});PISO=F.length;
+ at({ry:-Math.PI/4},()=>{
+  cabe('r0',-41,-41,21,E.mo||58);cabe('r1',-52,-12,10,26,{ry:.8});cabe('r0',-12,-53,9,22,{ry:1.9});
+  C(-6,0,-6,60,1.6,60,mix(P_,-.14));C(-6,1.5,-6,56,1,56,P_);C(18,0,26,11,1,18,mix(P_,-.06));[[-2,0],[-1,1],[0,2],[1,3]].forEach(([i],n)=>C(-29+n*15.4,2.4,22.4,2.6,3.4,2.6,mix(P_,-.26)));
+  cabe('to',-8,-8,E.tr||28,E.th||86,{y:2.4});
+  cabe('c0',-29,6,12,27,{y:2.4});cabe('c1',12,-28,12,27,{y:2.4});cabe('c2',15,13,11,24,{y:2.4});cabe('c3',-16,25,10.5,23,{y:1.6});
+  const ar=(x,z,r,h,i)=>cabe('a'+i,x,z,r,h,{ry:i});ar(-48,31,13,44,0);ar(-37,45,8.5,27,1);ar(-54,13,7,21,2);ar(26,-50,8,26,1);
+  cabe('ed',39,-41,17,40);{cabe('fr',-37,54,9,14,{ry:.4});cabe('fr',-20,56,6,10,{ry:1.4});cabe('an',56,-3,10.5,18,{ry:E.ra??1.1})}
+  E.mas&&E.mas()});
+ LIBRE=F.length;const r=TRI.TRIBES[base].rep,tq=k=>tropa(id,base,r[k]||k);[['arquero',-27,46,.72],['guerrero',2,58,.8],['defensor',31,45,.72]].forEach(([k,x,z,n])=>at({p:[x,0,z],k:n},tq(k)));s.fx&&at({ry:-Math.PI/4},()=>s.fx())}};
+const ESC_={acorazados:{tr:35,mo:44},mamuts:{tr:36,mo:44},apocalipsis:{tr:36,mo:44},coraza:{tr:31,mo:46},obsidiana:{tr:32,mo:44},dragones:{tr:32,mo:48},dragoncristal:{mo:48}};
 /* datos que viajan con el juego: tribu, nombre, suelo, montes y edificio */
 const ficha=id=>{const s=SK_[id],n=s.noche||[1,1,1],tn=c=>'#'+rgb(c).map((v,i)=>Math.round(Math.min(255,v*n[i])).toString(16).padStart(2,'0')).join(''),a=rgb(s.gr),z=rgb(s.gr2||s.gr),dif=Math.hypot(a[0]-z[0],a[1]-z[1],a[2]-z[2]),{r,...m}=TERR[id];return{t:s.t,n:s.n,g:tn(s.gr),...(dif>40?{g2:tn(s.gr2)}:{}),r,m,e:EDIF[id]}};
-module.exports={F_:()=>F,at,TRI,R0,gig:t=>TRI.TRIBES[t].rep.gigante==='semilla'?'ent':TRI.TRIBES[t].rep.gigante,mundo,PX,tiempo:t=>{TT=t},muestra,ficha,saca,tropa,ciudad,bosque,GR_,SK_,EX,edi:id=>()=>at({ry:-Math.PI/4},()=>SK_[id].edi()),mide,cab:n=>{CAB=n}};`;
+module.exports={F_:()=>F,at,TRI,R0,gig:t=>TRI.TRIBES[t].rep.gigante==='semilla'?'ent':TRI.TRIBES[t].rep.gigante,mundo,PX,tiempo:t=>{TT=t},muestra,escaparate,ficha,saca,tropa,ciudad,bosque,GR_,SK_,EX,edi:id=>()=>at({ry:-Math.PI/4},()=>SK_[id].edi()),mide,cab:n=>{CAB=n}};`;
 const m=new module.constructor();m.paths=module.paths;m.filename=__dirname+'/_todo.cjs';m._compile(pre+src+'\n{'+raster+piezas+post+'}',__dirname+'/_todo.cjs');const X=m.exports;module.exports=X;
 if(require.main===module){let TT;{const w={};new Function('window',fs.readFileSync(R+'../../src/tropas.js','utf8'))(w);TT=w.TRI_TROPAS}
  const L=process.argv[2]?process.argv[2].split(','):Object.keys(X.SK_),SE=process.env.SOLO?process.env.SOLO.split(','):null;

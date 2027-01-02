@@ -48,6 +48,9 @@ Las letras del juego son Lilita One y Baloo 2 (licencia SIL Open Font), metidas 
 - **19 skins premium nuevas**: una más por tribu y dos en Musgo. El dibujo está en `herramientas/skins/premium/` (`p6.js` a `p16.js`, `monturas3.js` y `monturas4.js`); tras tocarlo, `elige.cjs` rehace `elegidas.js` y luego van `gen.cjs`, `empaqueta.py` y `herramientas/tres/build.py`, en ese orden.
 - **Sus animaciones**: `src/tres/premium4.js`, con moldes para mover, golpear, disparar, tomar y caer, y un ataque propio para cada gigante.
 - **Su sonido**: `efectos_skins.py` y `canciones_skins.py` en `herramientas/tres/sonido/`; la música, con `fiera()` en `herramientas/musica/premium.py`.
+- **Escaparate de la tienda**: `escaparate()` en `gen.cjs`; `node escaparate.cjs <skin>` y `python3 escaparate.py <skin>` rehacen `-m.webp` y `-v.webp`.
+- **Nada se corta**: la celda donde se dibuja cada tropa se mide en cada fotograma con su postura (`MOTOR.ocupa`).
+- **Taller de animaciones**: `herramientas/taller/hacer.py` monta la página privada para repasarlas todas y apuntar cambios.
 - **Ruinas**: el cartel enseña el premio conseguido (`muestraBotin` en `src/ui.js`).
 - **Balsas**: ya no llevan a nadie encima, solo carga.
 

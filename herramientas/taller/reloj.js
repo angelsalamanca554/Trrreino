@@ -1,0 +1,3 @@
+/* un reloj que se puede parar: todo el juego mira performance.now(), así que basta con cambiarlo */
+(() => { const r = performance.now.bind(performance), R = window.__reloj = {vel: 1, v: true, a: r(), b: r(), ya: () => R.v ? R.b + (r() - R.a) * R.vel : R.b, fija() { R.b = R.ya(); R.a = r(); }, para() { R.fija(); R.v = false; }, sigue() { if (!R.v) { R.a = r(); R.v = true; } }, rit(k) { R.fija(); R.vel = k; R.sigue(); }, pon(t) { R.b = t; R.a = r(); }};
+performance.now = () => R.ya(); const q = requestAnimationFrame.bind(window); window.requestAnimationFrame = f => q(() => f(performance.now())); })();

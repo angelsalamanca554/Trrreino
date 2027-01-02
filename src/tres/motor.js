@@ -15,6 +15,9 @@ let atado = null; const ata = m => { if (atado === m.id) return; atado = m.id; i
 const B = new Float32Array(240), manda = W => { let j = 0; for (const w of W) for (let i = 0; i < 12; i++) B[j++] = w[i]; gl.uniform4fv(U.B, j === 240 ? B : B.subarray(0, j)); };
 const cubo = T3.modelo('cubo'), luzC = T3.modelo('cubol'); /* corte: [suelo, techo] entre los que se ve; tinte: [r, g, b, cuánto] */
 const corte = a => { const c = a.corte; gl.uniform2f(U.Y, c ? c[0] : -1e4, c ? c[1] ?? 1e4 : 1e4); }, vivo = a => a.m.cuadro ? a.m.cuadro(performance.now() / 3240) : a.m; const st = {ms: 0, n: 0, tri: 0};
+/* lo que ocupa de verdad un actor ya puesto en su postura, en unidades de tropa desde el origen: [x0, x1, arriba, abajo], con su sombra. De cada hueso se guarda la caja que envuelve sus piezas */
+const cajas = m => { if (m.cj) return m.cj; const v = m.v, L = []; for (let i = 0; i < v.length; i += 11) { const c = L[v[i + 10]] = L[v[i + 10]] || [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; for (let j = 0; j < 3; j++) { const q = v[i + j]; if (q < c[j]) c[j] = q; if (q > c[j + 3]) c[j + 3] = q; } } return m.cj = L; };
+const ocupa = a => { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; const L = cajas(vivo(a)); for (let h = 0; h < L.length; h++) { const c = L[h], w = a.W[h]; if (!c || !w) continue; for (let i = 0; i < 8; i++) { const p = c[i & 1 ? 3 : 0], q = c[i & 2 ? 4 : 1], r = c[i & 4 ? 5 : 2], X = w[0] * p + w[1] * q + w[2] * r + w[3], Y = w[4] * p + w[5] * q + w[6] * r + w[7], Z = w[8] * p + w[9] * q + w[10] * r + w[11], y = Z * SP - Y * CP; if (X < x0) x0 = X; if (X > x1) x1 = X; if (y < y0) y0 = y; if (y > y1) y1 = y; if (Y > 0 && !a.sinSombra) { const sx = X + Y * .5, sy = (Z - Y * .3) * SP; if (sx > x1) x1 = sx; if (sy < y0) y0 = sy; if (sy > y1) y1 = sy; } } } return x0 > x1 ? null : [x0, x1, y0, y1]; };
 /* una lámina oculta donde se dibujan muchas tropas de una vez, cada una en su celda; después se pasa de golpe a un lienzo normal (copia) y de ahí al tablero */
 const hoja = document.createElement('canvas'), hx = hoja.getContext('2d'); let alto = 0;
 /* el lienzo crece cuando hace falta y encoge si lleva un rato sobrando más de la mitad: limpiarlo y resolverlo entero cuesta en cada fotograma */
@@ -26,7 +29,7 @@ function pinta(x, w, h, cam, actores, trozos) { if (!limpia(w, h)) return; const
 /* halo: [r, g, b, ancho en píxeles] para las que pueden jugar */
 function celda(X, Y, w, h, cam, actores, trozos, halo) { gl.viewport(X, alto - Y - h, w, h); gl.enable(gl.SCISSOR_TEST); gl.scissor(X, alto - Y - h, w, h);
   gl.uniform4f(U.V, 2 * cam.e * PX / w, 2 * cam.e * PX / h, cam.x / PX, -cam.y / PX); gl.uniform3f(U.K, 1, 1, 1); gl.uniform4f(U.T, 1, 1, 1, 0);
-  const A = actores.filter(a => a && !a.oculto); for (const a of A) T3.posa(a);
+  const A = actores.filter(a => a && !a.oculto); for (const a of A) { if (!a.puesta) T3.posa(a); a.puesta = false; }
   gl.disable(gl.DEPTH_TEST); gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.NOTEQUAL, 1, 1); gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE); gl.uniform1f(U.S, 1);
   for (const a of A) if (!a.sinSombra && !((a.a ?? 1) < .02)) { ata(vivo(a)); manda(a.W); corte(a); gl.uniform1f(U.A, a.a ?? 1); gl.drawArrays(gl.TRIANGLES, 0, a.m.nv); }
   gl.disable(gl.STENCIL_TEST); gl.uniform1f(U.S, 0);
@@ -37,5 +40,5 @@ function celda(X, Y, w, h, cam, actores, trozos, halo) { gl.viewport(X, alto - Y
 }
 /* suelta de la tarjeta gráfica los modelos que digan */
 const suelta = f => { for (const id in buf) if (id.includes(':') && f(id)) { gl.deleteBuffer(buf[id]); delete buf[id]; if (atado === id) atado = null; } };
-return {ok: true, suelta, pinta, limpia, celda, copia, precalienta: id => { const m = T3.modelo(id); (m.cuadro ? [m.cuadro(0)] : [m]).forEach(ata); }, SP, CP, PX, st};
+return {ok: true, ocupa, suelta, pinta, limpia, celda, copia, precalienta: id => { const m = T3.modelo(id); (m.cuadro ? [m.cuadro(0)] : [m]).forEach(ata); }, SP, CP, PX, st};
 })();
