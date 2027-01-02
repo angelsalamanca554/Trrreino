@@ -3,7 +3,7 @@
 (function (root) {
 'use strict';
 const G = {};
-G.VERSION = 15;
+G.VERSION = 16;
 /* las partidas empezadas con versiones anteriores, desde la 3, siguen valiendo y se juegan con sus reglas (s.v) */
 G.vale = v => v >= 3 && v <= G.VERSION;
 G.ENC = [9, 11]; // ★ por encontrar a la primera y a la segunda tribu rival, en partidas anteriores a la versión 7
@@ -988,12 +988,17 @@ function checkDead(s, p) { if (p < 0 || !s.players[p].alive || G.citiesOf(s, p).
 /* orden final: el ganador, los que siguen en pie por puntos y, detrás, los eliminados (cuanto más tarde cayó, mejor puesto) */
 /* todos contra todos: a quien atacan dos o más en la misma ronda se defiende mejor, como cuando sois tres */
 const dosAtacan = (s, a, b) => { let n = 0; for (let h = s.hits[b.o] | 1 << a.o, i = 0; i < 4; i++) if (i !== b.o && h >> i & 1) n++; return n > 1 && s.players.filter(p => p.alive).length > 2; };
-G.puestos = s => { const caida = i => s.log.findIndex(x => x.x === 'fin' && x.p === i), w = s.over ? s.over.w : -1; return s.players.map((p, i) => i).sort((a, b) => (b === w) - (a === w) || (w >= 0 && s.eq ? amigo(s, b, w) - amigo(s, a, w) : 0) || s.players[b].alive - s.players[a].alive || (s.players[a].alive ? G.score(s, b) - G.score(s, a) : caida(b) - caida(a)) || a - b); };
+G.puestos = s => { const caida = i => s.log.findIndex(x => x.x === 'fin' && x.p === i), w = s.over ? s.over.w : -1; return s.players.map((p, i) => i).sort((a, b) => (b === w) - (a === w) || (w >= 0 && s.eq ? amigo(s, b, w) - amigo(s, a, w) : 0) || vivo(s, b) - vivo(s, a) || (vivo(s, a) ? G.score(s, b) - G.score(s, a) : caida(b) - caida(a)) || a - b); };
 /* monedas según el puesto (1, 2, 3): entre tres personas 2-1-0, uno contra uno 2-0 y contra bots solo 1 por ganar, o nada si son fáciles */
 G.PREMIOS = {tres: [2, 1, 0], duelo: [2, 0], parejas: [2, 2, 0, 0], cuatro: [3, 2, 1, 0], bots: [1, 0, 0], parejasBots: [1, 1, 0, 0]}; G.monedas = (puesto, np, bots, niv, libre) => bots && niv === 'facil' ? 0 : G.PREMIOS[np === 4 && libre ? bots ? 'bots' : 'cuatro' : np === 4 ? bots ? 'parejasBots' : 'parejas' : bots ? 'bots' : np === 2 ? 'duelo' : 'tres'][puesto - 1] || 0;
 /* si ha ganado, él o su equipo */
 G.gano = (s, p) => !!s.over && amigo(s, s.over.w, p);
-function checkWin(s) { const al = s.players.map((p, i) => i).filter(i => s.players[i].alive); if (al.length && al.every(i => amigo(s, i, al[0]))) s.over = {w: al[0], why: 'conquista'}; }
+/* rendirse (reglas 16): solo en tu turno y a partir del 10. Cuentas como caído ese turno y un bot sigue con tus tropas para que los demás no se queden con la partida coja; si ya no queda ningún otro bando, o ninguna persona jugando, se acaba ahí */
+G.RINDE = 10; G.puedeRendirse = s => s.v > 15 && !s.over && s.turn + 1 >= G.RINDE && !s.players[s.cur].bot;
+function rinde(s, p) { const fuera = i => { const P = s.players[i]; P.rinde = s.turn + 1; P.bot = true; s.log.push({x: 'fin', p: i}); }; fuera(p); /* un equipo sin personas también se rinde */ if (s.eq && !equipo(s, p).some(i => !s.players[i].bot && s.players[i].alive)) equipo(s, p).forEach(i => { if (!s.players[i].rinde) fuera(i); });
+  checkWin(s); if (!s.over && !s.players.some(x => !x.bot && x.alive)) s.over = {w: s.players.map((x, i) => i).filter(i => vivo(s, i)).sort((a, b) => G.score(s, b) - G.score(s, a) || a - b)[0]}; if (s.over) s.over.why = 'rendicion'; }
+const vivo = (s, i) => s.players[i].alive && !s.players[i].rinde;
+function checkWin(s) { const al = s.players.map((p, i) => i).filter(i => vivo(s, i)); if (al.length && al.every(i => amigo(s, i, al[0]))) s.over = {w: al[0], why: 'conquista'}; }
 function takeCity(s, c, u) { const old = c.o, p = u.o; for (const x of s.units) if (x.home === c.id) x.home = -1;
   if (s.v > 7) { const cap = s.cities.find(x => x.cap === old && x.o === old); if (cap) for (const x of G.citiesOf(s, old)) if (x.con && (x === c || c === cap)) { x.con = 0; x.pop--; cap.pop--; } } // la unión con la capital se rompe y las dos pierden lo que ganaron
   c.o = p; c.pend = []; c.con = 0; c.riot = 0; u.home = c.id; if (es(s, p, 'colmillo')) s.players[p].stars += ec(s).toma; see(s, p, c.t, 2); s.log.push({x: 'toma', p, q: old, c: c.id}); if (s.v > 7) ajusta(s); connect(s, old); connect(s, p); checkDead(s, old); checkWin(s); }
@@ -1012,6 +1017,7 @@ function aplica(s, act, ev) {
   if (s.over) return 'La partida ha terminado';
   ev = ev || []; EV = ev; ATACA = act[0] === 'A' ? act[1] : -1; const p = s.cur, P = s.players[p], [k, a, b] = act, tp = G.topo(s.N);
   if (k === 'E') { if (P.tribe === 'duna') for (const u of s.units) if (u.o === p) { const b = !u.mv && !u.at && !U[u.k].boat && s.terr[u.t] === 'campo' && !cityAt(s, u.t) ? 1 : 0; if (b && !u.bur) ev.push({x: 'entierra', t: u.t}); u.bur = b; } return endTurn(s, ev); }
+  if (k === 'Y') { if (!G.puedeRendirse(s)) return 'Podrás rendirte a partir del turno ' + G.RINDE; ev.push({x: 'rinde', p}); rinde(s, p); return s.over ? '' : endTurn(s, ev); }
   if (k === 'W') { if (!G.papeles(s, p, a).includes(b)) return 'No se pueden cambiar'; const x = unit(s, a), y = unitAt(s, b), t = x.t; P.pap = s.turn + 1; place(s, x, b); place(s, y, t); x.mv = y.mv = 1; ev.push({x: 'papeles', t, to: b, u: x.id, w: y.id}); return ''; }
   if (k === 'R') { if (!own(TECH, a) || !G.canTech(s, p, a)) return 'No disponible'; const c = G.techCost(s, p, a); if (P.stars < c) return 'Te faltan estrellas'; P.stars -= c; P.tech.push(a); if (P.tribe === 'abaco' && tiene(s, p, 'laboratorio')) P.stars += 3; if (a === 'caminos' && P.tribe === 'abisal') connect(s, p);
     if (a === 'diplomacia') for (const x of s.cities) if (x.cap >= 0) see(s, p, x.t, 1); ev.push({x: 'tech', k: a}); return ''; }
@@ -1072,7 +1078,7 @@ function endTurn(s, ev) {
   const p = s.cur; for (const c of G.citiesOf(s, p)) { let g = 0; while (c.pend.length && g++ < 20) reward(s, c, 0); c.riot = 0; }
   s.hits[p] = 0; if (s.v > 5 && has(s, p, 'meditacion') && (s.v < 11 || s.turn >= NX.calma0)) s.players[p].paz = (s.players[p].paz || 0) + 1;
   let n = p, g = 0; do { n = (n + 1) % s.players.length; if (n === 0) s.turn++; } while (!s.players[n].alive && g++ < 4);
-  if (s.mode === 'gloria' && s.turn >= s.limit) { const sc = s.players.map((x, i) => G.score(s, i)), eq = s.players.map((x, i) => equipo(s, i).reduce((a, q) => a + sc[q], 0)), top = Math.max(...eq); let w = -1; eq.forEach((v, i) => { if (v === top && (w < 0 || (amigo(s, i, w) && sc[i] > sc[w]))) w = i; }); s.over = {w, why: 'gloria', sc}; return ''; }
+  if (s.mode === 'gloria' && s.turn >= s.limit) { const sc = s.players.map((x, i) => G.score(s, i)), eq = s.players.map((x, i) => equipo(s, i).reduce((a, q) => a + sc[q], 0)), vale = i => equipo(s, i).some(q => !s.players[q].rinde), top = Math.max(...eq.filter((v, i) => vale(i))); let w = -1; eq.forEach((v, i) => { if (v === top && !s.players[i].rinde && (w < 0 || (amigo(s, i, w) && sc[i] > sc[w]))) w = i; }); s.over = {w, why: 'gloria', sc}; return ''; }
   s.cur = n; startTurn(s, n); ev.push({x: 'turno', p: n}); return ''; }
 function startTurn(s, p) { const PP = s.players[p], tn = G.topo(s.N), libre = x => !unitAt(s, x) && !isWater(s, x) && !s.vil[x] && s.terr[x] !== 'monte', nace = u => { if (EV) EV.push({x: 'nace', t: u.t, u: u.id}); };
   if (PP.tribe === 'brasa') for (const u of s.units) if (u.o === p) { if (!u.hq) u.ht = 0; u.hq = 0; }

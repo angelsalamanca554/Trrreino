@@ -52,6 +52,7 @@ Las letras del juego son Lilita One y Baloo 2 (licencia SIL Open Font), metidas 
 - **Nada se corta**: la celda donde se dibuja cada tropa se mide en cada fotograma con su postura (`MOTOR.ocupa`).
 - **Taller de animaciones**: `herramientas/taller/hacer.py` monta la página privada para repasarlas todas y apuntar cambios.
 - **Turnos en directo**: en una sala, quien juega va subiendo lo que lleva hecho a `<sala>/vivo` (`emite` en `ui.js`, como mucho cada 2,5 s) y los demás lo ven con su niebla (`directo`). Lo que vale sigue siendo el turno que se sube al terminar. `ritmo` decide cada cuánto se consulta la sala. Lo prueba `herramientas/pruebas/directo.py`.
+- **Reglas 16, rendirse**: acción `['Y']`, en tu turno y desde el 10 (`G.RINDE`). Si queda partida, un bot sigue por esa tribu, que ya no puede ganar. Lo prueba `herramientas/pruebas/rendirse.cjs`. Las partidas empezadas antes no lo tienen.
 - **Ruinas**: el cartel enseña el premio conseguido (`muestraBotin` en `src/ui.js`).
 - **Balsas**: ya no llevan a nadie encima, solo carga.
 
