@@ -150,7 +150,16 @@ function planea(s) { const g = piensa(s); let r; do r = g.next(); while (!r.done
 /* Juega el turno entero sobre s. Devuelve la lista de acciones. onAct(acción, efectos) es opcional. */
 AI.turn = function (s, onAct) { G.pon(s.v, s); const n = s.players[s.cur].niv; return juega(s, n === 'pro' ? planea(s) : (AI.W || FORMAS)[n] || BASE, onAct); };
 /* lo mismo sin congelar la pantalla: entre plan y plan deja respirar al móvil */
-AI.turnoSuave = async function (s, pausa) { G.pon(s.v, s); if (s.players[s.cur].niv !== 'pro') return AI.turn(s); const g = piensa(s); let r; for (;;) { r = g.next(); if (r.done) break; await pausa(); } return juega(s, r.value); };
+const porPartes = async (s, pausa) => { G.pon(s.v, s); if (s.players[s.cur].niv !== 'pro') return AI.turn(s); const g = piensa(s); let r; for (;;) { r = g.next(); if (r.done) break; await pausa(); } return juega(s, r.value); };
+/* el turno se piensa en un hilo aparte, con el mismo código de reglas y de bots que ya lleva la página, para que el tablero no se pare mientras tanto. Si el móvil no deja abrir el hilo, falla o tarda demasiado, se piensa aquí por partes */
+let hilo = null, nh = 0; const pide = new Map(), cierra = () => { if (hilo) hilo.terminate(); hilo = false; for (const f of pide.values()) f(null); pide.clear(); };
+const abre = () => { if (hilo !== null) return hilo; hilo = false; try { const L = [...document.scripts].map(x => x.textContent), de = t => L.find(x => x.startsWith(t)), m = de('/* Prolitopia: motor de reglas'), i = de('/* Prolitopia: jugador automático'); if (!m || !i) return hilo;
+  const url = URL.createObjectURL(new Blob([m, '\n;', i, '\n;onmessage = e => { let a = null; try { a = TRI_AI.turn(e.data.s); } catch (x) {} postMessage({n: e.data.n, a}); };'], {type: 'text/javascript'})); hilo = new Worker(url);
+  hilo.onmessage = e => { const f = pide.get(e.data.n); pide.delete(e.data.n); if (f) f(e.data.a); }; hilo.onerror = cierra; } catch (x) { hilo = false; } return hilo; };
+AI.calienta = () => { if (typeof Worker !== 'undefined' && typeof document !== 'undefined') abre(); };
+AI.turnoSuave = async function (s, pausa) { const h = typeof Worker !== 'undefined' && typeof document !== 'undefined' && abre();
+  if (h) { const a = await new Promise(ok => { const n = ++nh, fin = a => { clearTimeout(r); ok(a); }, r = setTimeout(cierra, 15000); pide.set(n, fin); try { h.postMessage({n, s}); } catch (x) { cierra(); } }); if (a) return a; }
+  return porPartes(s, pausa); };
 function juega(s, w, onAct) { W = w;
   const p = s.cur, acts = [], run = a => { const ev = []; const e = G.apply(s, a, ev); if (!e) { acts.push(a); if (onAct) onAct(a, ev); } return e; };
   let c = ctx(s, p); for (const m of c.mine) while (m.pend.length) run(['L', m.id, m.pend[0] >= 5 || (m.pend[0] === 3 && !(c.threat[m.id] > 2)) ? 1 : 0]);

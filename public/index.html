@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#3d2a63">
 <script>/* cada subida deja en Netlify una copia congelada en <código>--<web>.netlify.app: quien entre por ahí va a la buena */
 if (/--[^.]+\.netlify\.app$/.test(location.hostname)) location.replace('https://' + location.hostname.replace(/^.*--/, '') + location.pathname + location.search + location.hash);
-window.TRI_V = 'c92da4f';</script>
+window.TRI_V = '334496f';</script>
 <link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icono-192.png"><link rel="apple-touch-icon" href="/icono-180.png">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Prolitopia"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta property="og:title" content="Prolitopia"><meta property="og:description" content="Estrategia por turnos para dos, tres o cuatro"><meta property="og:image" content="https://prolitopia.netlify.app/icono-512.png">
@@ -1492,7 +1492,16 @@ function planea(s) { const g = piensa(s); let r; do r = g.next(); while (!r.done
 /* Juega el turno entero sobre s. Devuelve la lista de acciones. onAct(acción, efectos) es opcional. */
 AI.turn = function (s, onAct) { G.pon(s.v, s); const n = s.players[s.cur].niv; return juega(s, n === 'pro' ? planea(s) : (AI.W || FORMAS)[n] || BASE, onAct); };
 /* lo mismo sin congelar la pantalla: entre plan y plan deja respirar al móvil */
-AI.turnoSuave = async function (s, pausa) { G.pon(s.v, s); if (s.players[s.cur].niv !== 'pro') return AI.turn(s); const g = piensa(s); let r; for (;;) { r = g.next(); if (r.done) break; await pausa(); } return juega(s, r.value); };
+const porPartes = async (s, pausa) => { G.pon(s.v, s); if (s.players[s.cur].niv !== 'pro') return AI.turn(s); const g = piensa(s); let r; for (;;) { r = g.next(); if (r.done) break; await pausa(); } return juega(s, r.value); };
+/* el turno se piensa en un hilo aparte, con el mismo código de reglas y de bots que ya lleva la página, para que el tablero no se pare mientras tanto. Si el móvil no deja abrir el hilo, falla o tarda demasiado, se piensa aquí por partes */
+let hilo = null, nh = 0; const pide = new Map(), cierra = () => { if (hilo) hilo.terminate(); hilo = false; for (const f of pide.values()) f(null); pide.clear(); };
+const abre = () => { if (hilo !== null) return hilo; hilo = false; try { const L = [...document.scripts].map(x => x.textContent), de = t => L.find(x => x.startsWith(t)), m = de('/* Prolitopia: motor de reglas'), i = de('/* Prolitopia: jugador automático'); if (!m || !i) return hilo;
+  const url = URL.createObjectURL(new Blob([m, '\n;', i, '\n;onmessage = e => { let a = null; try { a = TRI_AI.turn(e.data.s); } catch (x) {} postMessage({n: e.data.n, a}); };'], {type: 'text/javascript'})); hilo = new Worker(url);
+  hilo.onmessage = e => { const f = pide.get(e.data.n); pide.delete(e.data.n); if (f) f(e.data.a); }; hilo.onerror = cierra; } catch (x) { hilo = false; } return hilo; };
+AI.calienta = () => { if (typeof Worker !== 'undefined' && typeof document !== 'undefined') abre(); };
+AI.turnoSuave = async function (s, pausa) { const h = typeof Worker !== 'undefined' && typeof document !== 'undefined' && abre();
+  if (h) { const a = await new Promise(ok => { const n = ++nh, fin = a => { clearTimeout(r); ok(a); }, r = setTimeout(cierra, 15000); pide.set(n, fin); try { h.postMessage({n, s}); } catch (x) { cierra(); } }); if (a) return a; }
+  return porPartes(s, pausa); };
 function juega(s, w, onAct) { W = w;
   const p = s.cur, acts = [], run = a => { const ev = []; const e = G.apply(s, a, ev); if (!e) { acts.push(a); if (onAct) onAct(a, ev); } return e; };
   let c = ctx(s, p); for (const m of c.mine) while (m.pend.length) run(['L', m.id, m.pend[0] >= 5 || (m.pend[0] === 3 && !(c.threat[m.id] > 2)) ? 1 : 0]);
@@ -6245,7 +6254,7 @@ function endBox() { MUS.juego(null); const s = g.s, w = s.over.w, me = g, yo = g
 /* ---------- Tablero ---------- */
 const cv = $('cv'), X = cv.getContext('2d'), cam = {x: 0, y: 0, z: 1}; let W = 0, H = 0, dpr = 1, need = true;
 const dirty = () => { need = true; };
-const TEA = TRI_TEATRO({X, store, calm, s: () => g.s, pos: t => pos(t), alza: t => { const s = g.s; return s.terr[t] === 'monte' && !s.imp[t] && !G.cityAt(s, t) && !s.vil[t] ? D.ALZA : 0; }, ve: f => { const ex = g.s.players[g.me].ex, v = (u, t) => { const q = u && G.unit(g.s, u.id); return !!ex[t] && (!q || G.seen(g.s, q, g.me)); }; return [f.via ? f.via.some(t => ex[t]) && v(f.u, f.via.find(t => ex[t])) : v(f.u, f.u.t), f.v ? v(f.v, f.v.t) : 0]; }, toast: (t, ms) => toast(t, ms), baja: seg => MUS.baja(seg)}), prepara3 = () => TEA.prepara([...new Set(g.d.cfg.players.map(p => D.look(p.tribe)))]);
+const TEA = TRI_TEATRO({X, store, calm, s: () => g.s, pos: t => pos(t), alza: t => { const s = g.s; return s.terr[t] === 'monte' && !s.imp[t] && !G.cityAt(s, t) && !s.vil[t] ? D.ALZA : 0; }, ve: f => { const ex = g.s.players[g.me].ex, v = (u, t) => { const q = u && G.unit(g.s, u.id); return !!ex[t] && (!q || G.seen(g.s, q, g.me)); }; return [f.via ? f.via.some(t => ex[t]) && v(f.u, f.via.find(t => ex[t])) : v(f.u, f.u.t), f.v ? v(f.v, f.v.t) : 0]; }, toast: (t, ms) => toast(t, ms), baja: seg => MUS.baja(seg)}), prepara3 = () => { TEA.prepara([...new Set(g.d.cfg.players.map(p => D.look(p.tribe)))]); if (g.d.cfg.players.some(p => p.bot)) AI.calienta(); /* los iconos del cartel «Juega …» se recortan ya, para que no den un tirón al terminar el turno */ const me = g; me.d.cfg.players.forEach((p, i) => setTimeout(() => { if (!me.dead && TR[p.tribe]) cvUnit(emblema(p.tribe), p.tribe); }, 1200 + i * 250)); };
 function resize() { W = innerWidth; H = innerHeight; dpr = Math.min(3, devicePixelRatio || 1); cv.width = W * dpr; cv.height = H * dpr; if (g) requestAnimationFrame(hudH); if (!$('tree').hidden) treeDraw(); dirty(); } addEventListener('resize', resize);
 const hudH = () => { document.documentElement.style.setProperty('--hh', $('hud').offsetHeight + 'px'); };
 const pos = t => D.pos(g.s.N, t, g.me), bioOf = t => { const s = g.s, p = s.reg ? s.reg[t] : Math.floor(t / (s.N * s.N)); return D.look(s.players[p].tribe); };
