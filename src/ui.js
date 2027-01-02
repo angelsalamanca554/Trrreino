@@ -6,7 +6,7 @@ const store = {get(k, d) { try { return JSON.parse(localStorage.getItem('tri.' +
 const sleep = ms => new Promise(r => setTimeout(r, ms)), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 /* icono recortado al dibujo, para que llene su hueco */
 const trimC = {}, trim = (key, c) => { let q = trimC[key]; if (!q) { const w = c.width, h = c.height, d = c.getContext('2d').getImageData(0, 0, w, h).data; let a = w, b = h, e = 0, f = 0; for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) if (d[(y * w + x) * 4 + 3] > 90) { if (x < a) a = x; if (x > e) e = x; if (y < b) b = y; if (y > f) f = y; } q = trimC[key] = [a, b, Math.max(8, e - a), Math.max(8, f - b)]; } const o = document.createElement('canvas'), z = 180, m = Math.min(z * .94 / q[2], z * .94 / q[3]); o.width = o.height = z; o.getContext('2d').drawImage(c, q[0], q[1], q[2], q[3], (z - q[2] * m) / 2, (z - q[3] * m) / 2, q[2] * m, q[3] * m); return o; };
-const cvUnit = (k, tr, v) => trim('u' + D.sello() + k + tr + (v || ''), D.unitSprite(k, tr, v)), heads = u => u.k === 'hidra' ? Math.min(3, u.gr || 0) : 0;
+const cvUnit = (k, tr, v) => { const c = D.unitSprite(k, tr, v); if (!c.hueco) return trim('u' + D.sello() + k + tr + (v || ''), c); const o = document.createElement('canvas'); o.width = o.height = 180; c.hueco.then(() => o.getContext('2d').drawImage(cvUnit(k, tr, v), 0, 0)); return o; }, heads = u => u.k === 'hidra' ? Math.min(3, u.gr || 0) : 0;
 const cvObj = (k, bio) => trim('o' + D.sello() + k + (bio || ''), cvObj0(k, bio));
 const cvObj0 = (k, bio) => { const c = document.createElement('canvas'); c.width = c.height = 240; const x = c.getContext('2d'); x.scale(2.2, 2.2); if (D.hasObj(k)) { const m = ['monte', 'metal', 'mina'].includes(k); D.obj(x, k, 54.5, m ? 76 : 63, bio, m ? .9 : k === 'bosque' ? 1.25 : k === 'pez' ? 1.4 : 1.05); } else if (k === 'camino') { x.save(); x.translate(54.5, 56); D.ground(x, 17, 3, 0, 0, 0, 'campo', bio || 'aurea'); x.strokeStyle = '#8f8878'; x.lineWidth = 15; x.beginPath(); x.moveTo(-26, 15); x.lineTo(26, -15); x.stroke(); x.strokeStyle = '#d8d0bd'; x.lineWidth = 11; x.stroke(); x.restore(); } return c; };
 const cvCity = (c, tr) => { const v = document.createElement('canvas'); v.width = v.height = 240; const x = v.getContext('2d'); x.scale(2, 2); D.city(x, c, tr, 60, 92, .8); return trim('c' + D.sello() + tr + c.l + c.wall + (c.cap >= 0), v); };
@@ -604,10 +604,11 @@ const ESC = TRI_TUTO({saltar, musica: () => { MUS.juego(null); MUS.pon('confite'
 function ofreceTuto(fn) { modal(`${bandera('confite')}<h2>¿Has jugado a Polytopia?</h2><p>Si es tu primera vez, empieza por las lecciones: son cortas, se juegan de verdad y puedes dejarlas cuando quieras.</p><div class="row"><button class="b w" id="tN0">Ya sé jugar</button><button class="b" id="tS1">Enséñame</button></div>`, m => { pintaGente(m); $('modal').dataset.must = 1; const x = f => { delete $('modal').dataset.must; close(); f(); }; $('tN0').onclick = () => x(fn); $('tS1').onclick = () => x(() => ESC.nuevo(fn)); }); }
 $('mTut').onclick = () => ESC.menu();
 $('mini').onclick = e => { const b = $('mini').getBoundingClientRect(), [a, h] = D.span(g.s.N), c = D.center(g.s.N); cam.x = c[0] + ((e.clientX - b.left) / b.width - .5) * 2.1 * a; cam.y = c[1] + ((e.clientY - b.top) / b.height - .5) * 2.1 * h; clampCam(); dirty(); };
-async function arranca() { try { await Promise.race([D.cargaTropas(), sleep(6000)]); } catch (e) { console.error(e); }
+D.alLlegar = () => dirty();
+async function arranca() {
 const last = store.get('open', null), sala = new URLSearchParams(location.search).get('sala');
 if (sala && /^[A-Za-z0-9]{5}$/.test(sala)) { home(); conPerfil(() => NET.ready.then(n => n ? lobby(n, sala.toUpperCase()) : setupOnline(sala))); show('setup'); } else if (last && store.get('g.' + last, null)) { try { open(last); } catch (e) { console.error(e); store.del('open'); home(); } } else home();
 FS.pinta(); $('carga').style.opacity = 0; setTimeout(() => $('carga').remove(), 320);
-window.TRI_OK = 1; } arranca(); if (document.fonts) document.fonts.ready.then(dirty);
+window.TRI_OK = 1; /* las láminas de las demás tribus llegan después, sin prisa */ setTimeout(() => D.traeTropas([miTribu(), ...G.TRIBE_KEYS]), 1500); } arranca(); if (document.fonts) document.fonts.ready.then(dirty);
 window.TRI_DEBUG = {RIT, CAPA,get g() { return g; }, act, pos, cam, open, TEA, fx, dirty, recenter, ui, tap, home, pend, leave};
 })();
