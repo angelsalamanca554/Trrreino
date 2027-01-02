@@ -24,11 +24,11 @@ N_('fortaleza',{t:'musgo',n:'La fortaleza andante',c:FAZ,c2:FT,sk:'#eab98f',leg:
  roc(i){C(0,0,0,27-i*6,17-i*4,25-i*6,'#8f948a',{tx:.6,tz:.6});C(-3,15-i*3,-3,14-i*3,13-i*4,13-i*3,'#a3a79f',{tx:.34,tz:.34});b(4,16-i*4,5-i,9,2,7,FM);at({p:[7-i*2,6-i,7-i*2],rx:-.1,k:.62},()=>{cy(0,0,0,6,15-i*3,FP3,6,8);giro(8,(x,z,j)=>j%2||j===4?0:b(x*5.4,16-i*3,z*5.4,2.6,3,2.6,FP3))})},
  fx(){loop(3,(_a,i)=>{const p=fr(TT+i/3);nube_(-58+p*116,58+i*9,-34+i*30,.8+i*.14,i%2?'#eef3ee':'#ffffff')})}});
 /* --- Ciénaga: Clan de la rana --- */
-const RV='#6fbf3f',RV2='#4c9230',RC='#eef5b8',RNA='#2c2d45',RNA2='#3d3f60',RRO='#d8402f',ROO='#ffcf3f',RMA='#8a5a3a';
+const RV='#4f9a30',RV2='#2f6a22',RC='#eef5b8',RNA='#2c2d45',RNA2='#3d3f60',RRO='#d8402f',ROO='#ffcf3f',RMA='#8a5a3a';
 const rana_=(c=RV,c2=RC)=>{b(0,-1,0,14,9.6,12,c,{tx:.94});b(0,-4,1,13.6,3.6,11.6,c2);b(0,-2.4,6.4,10.6,.9,.6,mix(c,-.4),RW);m2(q=>{b(q*4.4,5,1.6,5,5,5,c);b(q*4.4,5.2,4.2,3.6,3.6,.8,ROO,GR);b(q*4.4,5.2,4.7,1.2,3,.5,INK,RW);b(q*1.2,-.4,6.4,.8,.6,.5,mix(c,-.4),RW)})};
 const shur=(r,c=SI,w=0)=>at({rz:w},()=>{for(let i=0;i<4;i++)at({rz:i*1.5708},()=>{sq([0,0,0],[0,r,0],r*.3,c,.1)});b(0,0,0,r*.5,r*.5,1.6,c);b(0,0,.9,r*.2,r*.2,.4,INK,RW)});
 const nenuf=(x,y,z,r,c='#4fa04a',fl)=>{at({p:[x,y,z]},()=>{for(let i=0;i<7;i++){const a=i*.8+.4,d=a+.8;face([[0,0,0],[Math.cos(a)*r,0,Math.sin(a)*r],[Math.cos(d)*r,0,Math.sin(d)*r]],i%2?mix(c,.08):c,[0,-9,0])}cy(0,-1,0,r*.9,1,mix(c,-.2),r,8);if(fl){giro(6,(a,d)=>sq([a*1,.4,d*1],[a*3.6,3,d*3.6],1.3,fl,.3));b(0,1.6,0,2,2,2,ROO,GR)}})};
-N_('ranas',{t:'cienaga',n:'Clan de la rana',c:RNA,c2:RRO,sk:RV,leg:RNA,eye:ROO,ec:INK,ar:RNA2,gr:'#86b45c',gr2:'#7caa54',gl:'#54704a',pl:'#b8a67c',noche:[.98,1.02,1],
+N_('ranas',{t:'cienaga',n:'Clan de la rana',c:RNA,c2:RRO,sk:RV,leg:RNA,eye:ROO,ec:INK,ar:RNA2,gr:'#668a48',gr2:'#5e8142',gl:'#3a5036',pl:'#8a7c5c',noche:[.98,1.02,1],
  g:()=>{rana_();b(0,1.6,.4,14.6,3,12.8,RRO);b(0,1.6,7,5,2.6,.8,SI);b(0,1.6,7.5,2.4,1,.5,INK,RW);sq([-6,2,-5],[-10,4+sn(1),-12],1.6,RRO,.9);sq([-6,1,-5],[-12,0-sn(1),-10],1.5,RRO,.8)},
  a:()=>{rana_('#5fb0a0','#d8f2e0');b(0,7.6,-1,11,1,11,'#d9b86a');cy(0,8,-.4,12.6,1,'#d9b86a',11.6,10);cy(0,9,-.4,11.6,5,'#c9a558',1,10)},
  d:()=>{rana_('#8fbf3a');b(0,4,-3,15.4,8,9,RNA);b(0,8.4,-2,12,3,9,RNA2);m2(q=>{b(q*8,-1,-1,2.4,9,10,RNA);sq([q*2,9,2],[q*9,18,3],1.8,ROO,.3)});b(0,8.6,3,4,4,1.6,RRO)},
@@ -97,10 +97,10 @@ N_('espiritus',{t:'selvana',n:'Espíritus del bosque',c:EVE,c2:EG,sk:EM,leg:EVE2
  roc(i){C(0,0,0,26-i*6,18-i*4,24-i*6,'#6f8a7c',{tx:.6,tz:.6});C(-3,16-i*3,-2,14-i*3,14-i*4,13-i*3,'#84a08f',{tx:.34,tz:.34});b(3,18-i*4,5-i,10-i*2,2.4,8-i,'#5fae5a');m2(q=>b(-3+q*(2.4-i*.3),20-i*4,4.6-i*.8,1.8,3,.8,EG,GL));sq([6-i*2,10-i*2,8-i*2],[9-i*2,0,11-i*2],1.8,'#74c26a',.8)},
  fx(){sube(20,54,(x,y,z,p,i)=>b(x+sn(1,i*.19)*5,5+y,z+sn(1,i*.19+.25)*5,2,2,2,i%4?EG:EO_,GL),47)}});
 /* --- Panal: El hormiguero --- */
-const AH='#a8452f',AH2='#7f2f22',AHN='#3a2620',AV_='#6fb83f',AV2='#4c8f2f',AT_='#d9a86a',AT2_='#b9844a',AM_='#ffb52e';
+const AH='#8f2a1f',AH2='#561812',AHN='#1f1414',AV_='#6fb83f',AV2='#4c8f2f',AT_='#d9a86a',AT2_='#b9844a',AM_='#ffb52e';
 const hormi=(c=AH,c2=AH2,k=1)=>at({k},()=>{b(0,0,0,12.6,11,11.4,c,{tx:.88,tz:.9});m2(q=>{b(q*4.4,1.6,4.8,3.6,4.4,2.4,AHN);b(q*4.6,2.4,6.1,1.4,1.6,.5,WH,RW);sq([q*2.4,-4,5.4],[q*5.4,-6,10],1.8,c2,1.4);sq([q*5.4,-6,10],[q*1.4,-6.6,13],1.4,c2,.3);const s=sn(1,q*.1);sq([q*2.6,4.6,3],[q*6,11,5],.9,c2,.8);sq([q*6,11,5],[q*8+s,10,11],.8,c2,.6);b(q*8+s,10,11.4,1.8,1.8,1.8,AM_)})});
 const hojh_=(L,c=AV_)=>{for(let i=0;i<3;i++)b(0,L*(.2+i*.28),0,L*[.5,.66,.4][i],L*.3,1,i%2?c:mix(c,-.06),{raw:1});sq([0,-1,0],[0,L,0],.7,AV2,.3);sq([0,L*.86,0],[0,L*1.1,0],L*.18,c,.1)};
-N_('hormigas',{t:'panal',n:'El hormiguero',c:AH,c2:AV_,sk:AH,leg:AH2,eye:AM_,ec:AHN,ar:AH2,gr:'#a9c26a',gr2:'#a0b962',gl:'#8a5f3c',pl:'#c99a62',noche:[1,1,.98],
+N_('hormigas',{t:'panal',n:'El hormiguero',c:AH,c2:AV_,sk:AH,leg:AH2,eye:AM_,ec:AHN,ar:AH2,gr:'#8a9a4f',gr2:'#819148',gl:'#54402c',pl:'#8f6a44',noche:[1,1,.98],
  g:()=>hormi(),a:()=>{hormi('#8f5a2f','#6b4020',.94);at({p:[0,6,-3],rx:-.5,rz:.12},()=>hojh_(13))},
  d:()=>{hormi(AH2,AHN,1.12);b(0,6,-.6,13,3,11,AHN,{tx:.8});m2(q=>sq([q*4,7,-1],[q*6,12,-3],1.9,AHN,.2));m2(q=>{sq([q*3,-4.6,6.6],[q*8,-6,12],2.6,AHN,2);sq([q*8,-6,12],[q*1.6,-7,17],2,AHN,.3)})},
  w(){sq([0,-9,0],[0,6,0],1.4,AT2_,1.3);sq([0,6,0],[2,12,0],1.6,AHN,2.6);sq([2,12,0],[3,23,0],2.6,AHN,2);sq([3,23,0],[-3,33,0],2,AHN,.2);[[3,15],[3.6,19],[3,23]].forEach(([x,y])=>sq([x,y,0],[x-5,y+1,0],1.1,WH,.1))},

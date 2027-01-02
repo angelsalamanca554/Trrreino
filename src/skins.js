@@ -29,7 +29,7 @@ const pega = (x, c, px, py, s) => x.drawImage(c, px - c.ax * s, py - c.ay * s, c
 
 /* ---------- Tropas ---------- */
 const uS = D.unitSprite, uH = D.unitHalo;
-D.unitSprite = (k, tr, v) => { const l = look(tr), q = K[l]; if (!q) return uS(k, tr, v); const r = IM[l] && q.u[k === 'hidra' && v ? k + v : k]; return r ? corta(l, r, 1.55 / 5 * (G.UNITS[k].boat ? 1.06 : 1)) : uS(k, q.t, v); };
+D.unitSprite = (k, tr, v) => { const l = look(tr), q = K[l]; if (!q) return uS(k, tr, v); if (k === 'balsa') return uS(k, q.t, v); const r = IM[l] && q.u[k === 'hidra' && v ? k + v : k]; return r ? corta(l, r, 1.55 / 5 * (G.UNITS[k].boat ? 1.06 : 1)) : uS(k, q.t, v); };
 /* en el tablero el gigante se mueve; en las fichas se usa el quieto */
 const uD = D.unit; D.unit = (x, k, tr, v, px, py, sc, dr) => { const l = look(tr), q = K[l], c = q && q.gk === k && !v && IM[l] && vivoG(l); if (!c) return uD(x, k, tr, v, px, py, sc, dr); sc = sc || 1; if (dr > 0) { x.save(); x.translate(px, py); x.scale(-sc, sc); x.drawImage(c, -c.ax, -c.ay, c.w, c.h); x.restore(); } else x.drawImage(c, px - c.ax * sc, py - c.ay * sc, c.w * sc, c.h * sc); };
 const HG = {}; D.unitHalo = (x, k, tr, v, px, py, sc, dr) => { const l = look(tr), q = K[l]; if (!(S.mueve && q && q.gk === k && !v && IM[l])) { uH(x, k, l, v, px, py, sc, dr); return; } const u = D.unitSprite(k, tr, v); let h = HG[l]; if (!h) { h = HG[l] = brillo('g' + l, u); const y = h.getContext('2d'); y.shadowColor = 'transparent'; y.globalCompositeOperation = 'destination-out'; y.drawImage(u, 24, 24); } sc = sc || 1; x.save(); x.translate(px, py); x.scale(dr > 0 ? -sc : sc, sc); x.drawImage(h, -h.ax, -h.ay, h.w, h.h); x.restore(); };
