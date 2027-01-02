@@ -1,0 +1,9 @@
+// hoja de revisión: node ver.cjs skin salida.ppm
+const X=require('/home/claude/copia/herramientas/skins/gen.cjs'),fs=require('fs');const [id,out]=process.argv.slice(2),s=X.SK_[id],t=s.t;
+const R=TRI.TRIBES[t].rep,r=k=>R[k]||k,L=[];const mete=(f,S,o)=>{try{L.push(X.saca(X.GR_(id,f),S,o))}catch(e){console.log('ERR',e.message,(e.stack.split('\n').slice(1,4).join(' | ')).slice(0,400));}};
+['guerrero','arquero','defensor','espadachin','monje','espia','jinete','caballero','catapulta','gigante'].forEach(k=>{const q=r(k)==='semilla'?'ent':r(k);mete(X.tropa(id,t,q),k==='gigante'?3.2:3.2)});
+const extra={marea:[],cienaga:['dardo','saltarin'],escarcha:['helador','trineo','bastion'],abisal:['manta','calamar','tiburon'],selvana:['ciervo'],confite:['gominola'],farandula:['zancudo'],calaca:['catrina'],prisma:['espejo'],panal:['cerera']}[t]||[];
+[1,5,8].forEach(n=>mete(X.ciudad(id,n).f,2.1,{sombra:1,noche:s.noche}));mete(X.edi(id),2.1,{sombra:1,noche:s.noche});[0,2].forEach(i=>mete(X.bosque(id,i>1?1:0,i>1?1:0),2.1,{sombra:1,noche:s.noche}));const mu=X.mundo(id);for(const k of ['cultivo','granja','fruta','animal','puerto','monte','metal','monteT'])if(mu&&mu[k])mete(mu[k],2.1,{sombra:1,noche:s.noche});extra.forEach(k=>mete(X.tropa(id,t,k),3.2));['velero','bombardero'].forEach(k=>{if(R[k]===undefined)mete(X.tropa(id,t,k),3.2)});
+const W=1750;let x=0,y=0,h=0;const P=[];for(const q of L){if(x+q.W>W){x=0;y+=h+8;h=0}P.push([x,y,q]);x+=q.W+10;h=Math.max(h,q.H)}const H=y+h,D=Buffer.alloc(W*H*3);const g=parseInt((s.gr||'#888888').slice(1),16),bg=[g>>16,g>>8&255,g&255];for(let i=0;i<W*H;i++){D[i*3]=bg[0];D[i*3+1]=bg[1];D[i*3+2]=bg[2]}
+for(const [a,b_,q] of P)for(let j=0;j<q.H;j++)for(let i=0;i<q.W;i++){const k=(j*q.W+i)*4,al=q.D[k+3]/255;if(!al)continue;const o=((b_+j)*W+a+i)*3;for(let c=0;c<3;c++)D[o+c]=q.D[k+c]*al+D[o+c]*(1-al)}
+fs.writeFileSync(out,Buffer.concat([Buffer.from(`P6\n${W} ${H}\n255\n`),D]));console.log(id,W,H,L.length);
