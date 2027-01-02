@@ -605,7 +605,7 @@ function ofreceTuto(fn) { modal(`${bandera('confite')}<h2>¿Has jugado a Polytop
 $('mTut').onclick = () => ESC.menu();
 $('mini').onclick = e => { const b = $('mini').getBoundingClientRect(), [a, h] = D.span(g.s.N), c = D.center(g.s.N); cam.x = c[0] + ((e.clientX - b.left) / b.width - .5) * 2.1 * a; cam.y = c[1] + ((e.clientY - b.top) / b.height - .5) * 2.1 * h; clampCam(); dirty(); };
 D.alLlegar = () => dirty();
-async function arranca() {
+async function arranca() { try { await Promise.race([D.cargaEdificios(), sleep(4000)]); } catch (e) { console.error(e); }
 const last = store.get('open', null), sala = new URLSearchParams(location.search).get('sala');
 if (sala && /^[A-Za-z0-9]{5}$/.test(sala)) { home(); conPerfil(() => NET.ready.then(n => n ? lobby(n, sala.toUpperCase()) : setupOnline(sala))); show('setup'); } else if (last && store.get('g.' + last, null)) { try { open(last); } catch (e) { console.error(e); store.del('open'); home(); } } else home();
 FS.pinta(); $('carga').style.opacity = 0; setTimeout(() => $('carga').remove(), 320);

@@ -210,8 +210,8 @@ const D3mez = tr => BIO[tr] && BIO[tr].ice ? '#cfe0ea' : BIO[tr] && BIO[tr].arid
 
 /* ---------- Lo que usa el tablero ---------- */
 const PROPIO = {bosque: q => bosque(q, 0), bosque2: q => bosque(q, 1), monte: q => monte(q, 0), metal: q => monte(q, 1), bosqueT: q => claroB(q, 0), bosque2T: q => claroB(q, 1), monteT: q => repisa(q, 0), metalT: q => repisa(q, 1), mina, animal: q => ANI[q](), fruta, monasterio: monast}, PLANO = {pez: 1};
-const EDI = {}, cargaTropas = D.cargaTropas; /* los edificios de las siete tribus nuevas ya vienen dibujados por el generador de tropas */
-D.cargaTropas = () => Promise.all([cargaTropas(), ...Object.entries(root.TRI_EDIF || {}).map(([k, q]) => new Promise(ok => { const i = new Image(); i.onload = () => { EDI[k] = i; ok(); }; i.onerror = ok; i.src = q[4]; }))]);
+const EDI = {}; /* los edificios de las siete tribus nuevas ya vienen dibujados por el generador de tropas */
+D.cargaEdificios = () => Promise.all(Object.entries(root.TRI_EDIF || {}).map(([k, q]) => new Promise(ok => { const i = new Image(); i.onload = () => { EDI[k] = i; ok(); }; i.onerror = ok; i.src = q[4]; })));
 D.hasObj = k => !!(OBJ[k] || PROPIO[k] || EDI[k]);
 D.lamina = (k, bio, halo) => { const p = PROPIO[k], h = halo ? '*' : ''; return p ? lam(k + (k === 'monasterio' ? '' : bio) + h, () => p(bio), {halo}) : lam(k + h, OBJ[k], {plano: PLANO[k], halo}); };
 /* el halo de una tropa que todavía puede actuar */
