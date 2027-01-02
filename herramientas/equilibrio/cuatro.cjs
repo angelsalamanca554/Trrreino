@@ -1,0 +1,8 @@
+// todos contra todos, cuatro tribus: node cuatro.cjs partidas modo tipo semilla [N]
+const path = process.env.SRC || require('path').join(__dirname, '../../src'); require('vm').runInThisContext(require('fs').readFileSync(path + '/engine.js', 'utf8')); require('vm').runInThisContext(require('fs').readFileSync(path + '/ai.js', 'utf8'));
+const G = globalThis.TRI, AI = globalThis.TRI_AI, K = G.TRIBE_KEYS, R = +process.argv[2], mode = process.argv[3], tipo = process.argv[4], S = +process.argv[5] || 1, N = +process.argv[6] || 19; if (process.env.BON) G.LIBRE_BONUS = JSON.parse(process.env.BON);
+const w = {}, j = {}, pu = {}, asiento = [0, 0, 0, 0]; let turnos = 0, n = 0, x = S * 7919; const rr = () => { x = (x * 1103515245 + 12345) & 0x7fffffff; return x / 0x7fffffff; }; let mazo = [];
+const saca = () => { if (!mazo.length) { mazo = K.slice(); for (let i = mazo.length - 1; i > 0; i--) { const q = Math.floor(rr() * (i + 1)); [mazo[i], mazo[q]] = [mazo[q], mazo[i]]; } } return mazo.pop(); };
+for (let g = 0; g < R; g++) { const tr = []; while (tr.length < 4) { const t = saca(); if (!tr.includes(t)) tr.push(t); else mazo.unshift(t); } const s = G.create({mode, N, tipo, libre: true, duo: true, seed: S * 100000 + g, players: tr.map((t, i) => ({name: 'p' + i, tribe: t, bot: true}))}); let c = 0; while (!s.over && s.turn < 70 && c++ < 400) AI.turn(s);
+  const sc = s.players.map((p, i) => G.score(s, i)), W = s.over ? s.over.w : sc.indexOf(Math.max(...sc)); n++; turnos += s.turn; asiento[W]++; const o = G.puestos(s); tr.forEach((t, i) => { j[t] = (j[t] || 0) + 1; pu[t] = (pu[t] || 0) + o.indexOf(i) + 1; if (i === W) w[t] = (w[t] || 0) + 1; }); }
+console.log(JSON.stringify({mode, tipo, n, t: turnos / n, asiento, w, j, pu}));

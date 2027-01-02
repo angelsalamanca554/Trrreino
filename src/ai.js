@@ -138,7 +138,7 @@ function roadPath(s, p, a, b) { const tp = G.topo(s.N), pr = {[a]: -1}, q = [a];
 G.NIVELES = {facil: 'Fácil', normal: 'Normal', pro: 'Pro'};
 /* cuánto vale una posición para p: ciudades, ingresos, ejército y ★, restando lo del mejor rival. Cerca del final por puntos, lo que cuenta son los puntos */
 function valora(s, p) { if (s.over) return G.gano(s, p) ? 1e6 : -1e6; const n = s.players.length, fin = s.mode === 'gloria' ? s.limit - s.turn : 99, f = i => { const P = s.players[i]; if (!P.alive) return 0; const Z = AI.Z || [.6, 6, 3, 1.1, 22, 6]; let v = P.stars * Z[0] + G.income(s, i) * Math.min(Z[1], fin) + P.tech.length * Z[2]; for (const u of s.units) if (u.o === i) v += cost(u) * (.35 + .65 * u.hp / u.mx) * Z[3]; for (const c of s.cities) if (c.o === i) { const e = G.unitAt(s, c.t); v += (Z[4] + c.l * Z[5] + c.pop / (c.l + 1) * 4 + (c.cap === i ? 8 : 0)) * (e && !G.amigo(s, e.o, i) ? .45 : 1); } return fin < 8 ? v * fin / 8 + G.score(s, i) / 22 * (1 - fin / 8) : v; };
-  let yo = 0, el = 0, k = 0; for (let i = 0; i < n; i++) { const v = f(i); if (G.amigo(s, i, p)) yo += i === p ? v : v * .7; else { el += v; k++; } } return yo - el / Math.max(1, k) * (n === 2 ? 1 : n === 4 ? 1.7 : .8); }
+  let yo = 0, el = 0, k = 0; for (let i = 0; i < n; i++) { const v = f(i); if (G.amigo(s, i, p)) yo += i === p ? v : v * .7; else { el += v; k++; } } return yo - el / Math.max(1, k) * (n === 2 ? 1 : s.eq ? 1.7 : .8); }
 /* lo que p sabe: sin las tropas rivales que no ve */
 function supone(s, p) { const c = G.clone(s); c.units = c.units.filter(u => G.amigo(s, u.o, p) || G.seen(s, u, p)); return c; }
 /* el bot pro juega el turno entero en una copia con cada plan, imagina dos rondas y se queda con el mejor: primero cómo mover las tropas y luego en qué gastar */

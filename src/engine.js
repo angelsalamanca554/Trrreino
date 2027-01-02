@@ -3,7 +3,7 @@
 (function (root) {
 'use strict';
 const G = {};
-G.VERSION = 14;
+G.VERSION = 15;
 /* las partidas empezadas con versiones anteriores, desde la 3, siguen valiendo y se juegan con sus reglas (s.v) */
 G.vale = v => v >= 3 && v <= G.VERSION;
 G.ENC = [9, 11]; // ★ por encontrar a la primera y a la segunda tribu rival, en partidas anteriores a la versión 7
@@ -258,6 +258,7 @@ const TRIBES = G.TRIBES = {
 G.tinfo = (tr, k) => { const x = (TRIBES[tr].tn || {})[k]; return {n: x ? x[0] : TECH[k].n, d: x ? x[1] : TECH[k].d}; };
 G.TRIBE_KEYS = Object.keys(TRIBES);
 G.SEAT_BONUS = [0, 1, 1];
+G.LIBRE_BONUS = [0, 1, 1, 1]; // cuatro, cada uno por su cuenta
 G.EQ_BONUS = [0, 1, 1, 1]; // por equipos juegan alternos: 1.º y 3.º contra 2.º y 4.º
 G.DUEL_BONUS = [0, 1];
 G.DUEL_ST5 = {marea: 2, vispera: 2, aurea: 3, abaco: 2, musgo: 2, escarcha: -3, abisal: 1, brasa: -2, duna: -2, calaca: -1, confite: -4, farandula: -2, colmillo: 6, cefira: 3}; // ajuste de estrellas iniciales solo en duelo (versión 5)
@@ -647,19 +648,19 @@ function mundo4(s) {
   }
   throw new Error('mapa'); }
 
-/* ---------- Estado inicial ---------- cfg:{seed,N,mode:'conquista'|'gloria',limit,duo,players:[{name,tribe,bot}]} */
+/* ---------- Estado inicial ---------- cfg:{seed,N,mode:'conquista'|'gloria',limit,duo,libre,players:[{name,tribe,bot}]}. Cuatro jugadores van por parejas, salvo con libre, que es todos contra todos */
 G.create = function (cfg) {
   const np = cfg.players.length, N = cfg.N || (np === 2 ? 15 : np === 4 ? 19 : 17), tp = G.topo(N);
   const v0 = cfg.v || G.VERSION; pon(v0); const s = {v: v0, ...(v0 > 3 ? {met: cfg.players.map(() => [])} : {}), N, rng: cfg.seed | 0, seed: cfg.seed | 0, mode: cfg.mode || 'conquista', limit: cfg.limit || 30, duo: cfg.duo !== false,
     turn: 0, cur: 0, over: null, nid: 1, cities: [], units: [], players: [], hits: [0, 0, 0], log: []};
-  if (np === 4) { s.eq = [0, 1, 0, 1]; s.hits = [0, 0, 0, 0]; }
+  if (np === 4) { if (cfg.libre) s.libre = 1; else s.eq = [0, 1, 0, 1]; s.hits = [0, 0, 0, 0]; }
   for (let i = 0; i < 5; i++) rnd(s);
   if (v0 > 8 && G.isSq(N)) s.tipo = own(G.TIPOS, cfg.tipo) ? cfg.tipo : 'pangea';
   const m = np === 4 ? mundo4(s) : s.tipo && s.tipo !== 'pangea' ? (np === 2 ? mundo2(s) : mundo3(s)) : np === 2 ? makeDuel(s) : G.isSq(N) ? makeSquare(s) : makeMap(s); if (m.reg) s.reg = m.reg; if (m.pos) s.pos = m.pos; s.terr = m.terr; s.res = m.res; s.vil = m.vil;
   s.imp = Array(tp.T).fill(''); s.lvl = Array(tp.T).fill(0); s.road = Array(tp.T).fill(0); s.own = Array(tp.T).fill(-1); s.cub = Array(tp.T).fill(''); // hielo, cieno o marisma
   const used = {};
   cfg.players.forEach((p, i) => { let tr = p.tribe; if (!own(TRIBES, tr) || used[tr]) if (!cfg.dup) tr = G.TRIBE_KEYS.find(k => !used[k]); used[tr] = 1;
-    s.players.push({name: p.name, tribe: tr, bot: !!p.bot, ...(p.bot && p.niv && p.niv !== 'normal' ? {niv: p.niv} : {}), stars: (v0 > 10 ? ST11 : v0 > 5 ? TRIBES[tr].st : ST5[tr]) + (v0 === 10 ? (G.AJUSTE[np + (s.tipo === 'pangea' || s.tipo === 'tierra' ? 'p' : 'c')] || {})[tr] || 0 : 0) + (np === 2 ? G.DUEL_BONUS[i] * (v0 > 5 ? 2 : 1) + (v0 > 9 ? 0 : (v0 > 5 ? G.DUEL_ST : G.DUEL_ST5)[tr] || 0) : np === 4 ? G.EQ_BONUS[i] : G.SEAT_BONUS[i]) + (s.pos && s.mode === 'gloria' && s.pos[i] < 2 ? 1 : 0), tech: [TRIBES[tr].tech], ex: Array(tp.T).fill(0), alive: true, kills: 0, lost: 0, sac: 0}); });
+    s.players.push({name: p.name, tribe: tr, bot: !!p.bot, ...(p.bot && p.niv && p.niv !== 'normal' ? {niv: p.niv} : {}), stars: (v0 > 10 ? ST11 : v0 > 5 ? TRIBES[tr].st : ST5[tr]) + (v0 === 10 ? (G.AJUSTE[np + (s.tipo === 'pangea' || s.tipo === 'tierra' ? 'p' : 'c')] || {})[tr] || 0 : 0) + (np === 2 ? G.DUEL_BONUS[i] * (v0 > 5 ? 2 : 1) + (v0 > 9 ? 0 : (v0 > 5 ? G.DUEL_ST : G.DUEL_ST5)[tr] || 0) : np === 4 ? (s.eq ? G.EQ_BONUS : G.LIBRE_BONUS)[i] : G.SEAT_BONUS[i]) + (s.pos && s.mode === 'gloria' && s.pos[i] < 2 ? 1 : 0), tech: [TRIBES[tr].tech], ex: Array(tp.T).fill(0), alive: true, kills: 0, lost: 0, sac: 0}); });
   if (v0 > 9) s.players.forEach(p => { p.stars = Math.max(0, p.stars); });
   s.players.forEach((p, i) => { const c = addCity(s, m.caps[i], i, true); spawn(s, i, TRIBES[p.tribe].ini || G.rep(s, i, 'guerrero'), c.t, c.id, true); if (p.tribe === 'selvana') s.vil.forEach((v, t) => { if (v > 1) p.ex[t] = 1; }); });
   // en los mapas de mar, quien necesita puerto para embarcar empieza con uno al lado de la capital. En duelo y por parejas, Víspera no: ganaba casi 7 de cada 10
@@ -902,6 +903,7 @@ G.calc = function (s, a, b) {
   const A = U[a.k], D = U[b.k]; let atk = G.atkOf(a, s), dfb = G.defBonus(s, b); if (b.pz) dfb *= .6;
   if (G.isPas(s, a.o, 'colmillo') && adjFriend(s, a.o, b.t, a.id)) atk *= 1.1;
   if (G.isPas(s, b.o, 'aurea') && adjFriend(s, b.o, b.t, b.id)) dfb *= 1.15;
+  if (s.duo && s.libre && dosAtacan(s, a, b)) dfb *= 1.25;
   if (s.duo && s.players.length === 3 && s.players.filter(p => p.alive).length === 3 && ((s.hits[b.o] | (1 << a.o)) & 7 & ~(1 << b.o)) === (7 & ~(1 << b.o))) dfb *= 1.25;
   const af = atk * a.hp / a.mx, df = D.d * b.hp / b.mx * dfb, tot = af + df || 1;
   let dmg = Math.round(af / tot * atk * 4.5), ret = Math.round(df / tot * D.d * 4.5);
@@ -984,9 +986,11 @@ function reward(s, c, i) {
 function explora(s, p, t) { const tp = G.topo(s.N), ex = s.players[p].ex; for (let k = 0; k < 15; k++) { let bs = -1, bt = t; for (const n of tp.nbr[t]) { if (isWater(s, n)) continue; const g = tp.nbr[n].filter(x => !ex[x]).length + rnd(s) * 2; if (g > bs) { bs = g; bt = n; } } t = bt; see(s, p, t, 1); } }
 function checkDead(s, p) { if (p < 0 || !s.players[p].alive || G.citiesOf(s, p).length) return; s.players[p].alive = false; s.units = s.units.filter(u => u.o !== p); s.log.push({x: 'fin', p}); }
 /* orden final: el ganador, los que siguen en pie por puntos y, detrás, los eliminados (cuanto más tarde cayó, mejor puesto) */
+/* todos contra todos: a quien atacan dos o más en la misma ronda se defiende mejor, como cuando sois tres */
+const dosAtacan = (s, a, b) => { let n = 0; for (let h = s.hits[b.o] | 1 << a.o, i = 0; i < 4; i++) if (i !== b.o && h >> i & 1) n++; return n > 1 && s.players.filter(p => p.alive).length > 2; };
 G.puestos = s => { const caida = i => s.log.findIndex(x => x.x === 'fin' && x.p === i), w = s.over ? s.over.w : -1; return s.players.map((p, i) => i).sort((a, b) => (b === w) - (a === w) || (w >= 0 && s.eq ? amigo(s, b, w) - amigo(s, a, w) : 0) || s.players[b].alive - s.players[a].alive || (s.players[a].alive ? G.score(s, b) - G.score(s, a) : caida(b) - caida(a)) || a - b); };
 /* monedas según el puesto (1, 2, 3): entre tres personas 2-1-0, uno contra uno 2-0 y contra bots solo 1 por ganar, o nada si son fáciles */
-G.PREMIOS = {tres: [2, 1, 0], duelo: [2, 0], parejas: [2, 2, 0, 0], bots: [1, 0, 0], parejasBots: [1, 1, 0, 0]}; G.monedas = (puesto, np, bots, niv) => bots && niv === 'facil' ? 0 : G.PREMIOS[np === 4 ? bots ? 'parejasBots' : 'parejas' : bots ? 'bots' : np === 2 ? 'duelo' : 'tres'][puesto - 1] || 0;
+G.PREMIOS = {tres: [2, 1, 0], duelo: [2, 0], parejas: [2, 2, 0, 0], cuatro: [3, 2, 1, 0], bots: [1, 0, 0], parejasBots: [1, 1, 0, 0]}; G.monedas = (puesto, np, bots, niv, libre) => bots && niv === 'facil' ? 0 : G.PREMIOS[np === 4 && libre ? bots ? 'bots' : 'cuatro' : np === 4 ? bots ? 'parejasBots' : 'parejas' : bots ? 'bots' : np === 2 ? 'duelo' : 'tres'][puesto - 1] || 0;
 /* si ha ganado, él o su equipo */
 G.gano = (s, p) => !!s.over && amigo(s, s.over.w, p);
 function checkWin(s) { const al = s.players.map((p, i) => i).filter(i => s.players[i].alive); if (al.length && al.every(i => amigo(s, i, al[0]))) s.over = {w: al[0], why: 'conquista'}; }
@@ -1001,7 +1005,7 @@ function area(s, u, t, skip, ev, k, name) { const hit = []; for (const x of G.to
   for (const [y, q] of hit) { y.hp -= q; s.hits[y.o] |= 1 << u.o; ev.push({x: 'salpica', t: y.t, dmg: q, vk: y.k, vo: y.o, die: y.hp <= 0, by: name}); if (y.hp <= 0) { kill(s, y, u.o); u.kl++; } } if (hit.length || name !== 'pisoton') ev.push({x: name, t, n: hit.length}); }
 /* Aplica una acción. Devuelve '' si vale o el motivo si no. ev recoge efectos para la animación. */
 /* encuentros: la primera vez que ves tropas, ciudades o territorio de cada rival */
-function encuentra(s, ev) { for (let p = 0; p < s.players.length; p++) { const m = s.met[p]; if (m.length > 1 || !s.players[p].alive) continue; const ex = s.players[p].ex; for (let q = 0; q < s.players.length; q++) { if (amigo(s, q, p) || m.includes(q)) continue; let ve = s.units.some(u => u.o === q && G.seen(s, u, p)); if (!ve) for (let t = 0; t < s.own.length && !ve; t++) ve = ex[t] && s.own[t] >= 0 && s.cities[s.own[t]].o === q; if (ve) { const n = s.v > 6 ? G.premioEnc(s, q) : G.ENC[m.length]; if (s.v > 6) (s.players[p].enc = s.players[p].enc || []).push(n); m.push(q); s.players[p].stars += n; ev.push({x: 'conoce', p, q, n}); } } } }
+function encuentra(s, ev) { for (let p = 0; p < s.players.length; p++) { const m = s.met[p]; if (m.length > (s.libre ? 2 : 1) || !s.players[p].alive) continue; const ex = s.players[p].ex; for (let q = 0; q < s.players.length; q++) { if (amigo(s, q, p) || m.includes(q)) continue; let ve = s.units.some(u => u.o === q && G.seen(s, u, p)); if (!ve) for (let t = 0; t < s.own.length && !ve; t++) ve = ex[t] && s.own[t] >= 0 && s.cities[s.own[t]].o === q; if (ve) { const n = s.v > 6 ? G.premioEnc(s, q) : G.ENC[m.length]; if (s.v > 6) (s.players[p].enc = s.players[p].enc || []).push(n); m.push(q); s.players[p].stars += n; ev.push({x: 'conoce', p, q, n}); } } } }
 G.sabe = (s, p, q) => !s.met || !!s.over || amigo(s, p, q) || s.met[p].includes(q);
 G.apply = function (s, act, ev) { pon(s.v, s); ev = ev || []; const p = s.cur, r = aplica(s, act, ev); if (!r && s.met && act[0] !== 'L') encuentra(s, ev); if (!r && s.v > 5 && !s.over) { if (act[0] === 'A') s.players[p].paz = -1; hazanas(s, p); } return r; };
 function aplica(s, act, ev) {

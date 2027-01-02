@@ -1,6 +1,6 @@
 // Salas de Prolitopia. Cada dato se escribe una sola vez: sala, sitios y turnos.
 import { getStore } from '@netlify/blobs';
-import { perfiles, quien, skinDe } from '../lib/perfiles.mjs';
+import { perfiles, quien, skinDe, apuntaSala } from '../lib/perfiles.mjs';
 export const config = { path: ['/api/*'] };
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 /* todo lo de una sala: ajustes, sitios y turnos */
@@ -25,6 +25,7 @@ export async function handle(req, store) {
       if (!q.p.t.includes(v.tribe) && q.p.t.some(t => !cogidas.includes(t))) return json({ error: 'Todavía no tienes esa tribu' }, 403); { const skin = skinDe(q.p, String(v.tribe), v.skin); v = { name: q.p.n, tribe: String(v.tribe), p: q.id, ...(skin ? { skin } : {}) }; } } }
   const r = await store.setJSON(code + '/' + key, v, { onlyIfNew: true });
   if (r && r.modified === false) { const old = await store.get(code + '/' + key, { type: 'json' }); return json({ ok: false, igual: JSON.stringify(old) === JSON.stringify(v) }, 409); }
+  if (key.startsWith('seat-') && v.p) await apuntaSala(store, v.p, code);
   return json({ ok: true });
 }
 export default req => handle(req, getStore({ name: 'trirreino', consistency: 'strong' }));
