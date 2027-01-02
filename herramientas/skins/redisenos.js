@@ -1,6 +1,8 @@
 /* ===== REDISEÑOS PARA LA 2.0 ===== Tormenta negra (antes Bomberos), Sistema solar (antes Fiebre de disco), Circo de los horrores (antes Ilusionistas) y Escarabajos (antes Jardín de mariposas).
    H_ es una pieza con bisagra: en el juego de ahora solo coloca; en las animaciones de la 2.0 es un hueso que se mueve */
-const H_=(n,o,f)=>typeof hueso==='function'?hueso(n,o,f):at(o,f);
+/* en la galería (PRUEBA) no hay esqueleto que anime: un balanceo de espera por hueso */
+const vive_=(n,o)=>{if(typeof process==='undefined'||!process.env.PRUEBA)return o;const a=Math.sin(6.2832*TT),c=Math.cos(6.2832*TT),q=n==='armL'?-1:1,p=o.p||[0,0,0];return n==='torso'||n==='lomo'?{...o,p:[p[0],p[1]+a*.8,p[2]],rx:(o.rx||0)+c*.025}:n==='head'||n==='cuello'?{...o,rx:(o.rx||0)+c*.05,ry:(o.ry||0)+a*.09}:n==='armL'||n==='armR'?{...o,rx:(o.rx||0)+a*.09,rz:(o.rz||0)+q*c*.05}:n==='cola'?{...o,ry:(o.ry||0)+a*.1}:o};
+const H_=(n,o,f)=>typeof hueso==='function'?hueso(n,o,f):at(vive_(n,o),f);
 /* ---- Tormenta negra ---- elementales: esquirlas de roca negra que flotan sujetas por rayos. Ni piernas, ni piel, ni cara */
 const VA='#ffe31f',VC='#fffbd2',VN='#1b1826',VM='#2b2639',VL='#413a58',VV='#9a6bff';
 const zig=(x,y,z,k=1,c=VA,e=1.8)=>{[[[2,10],[-3,2]],[[-3,2],[3,1]],[[3,1],[-2,-10]]].forEach(([p,q],i)=>sq([x+p[0]*k,y+p[1]*k,z],[x+q[0]*k,y+q[1]*k,z],e*k,c,(i===2?.1:.9)*e*k,1))};

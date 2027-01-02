@@ -1,0 +1,460 @@
+[
+[
+"marea",
+"Marea",
+"Kraken",
+[
+[
+"ola",
+"La gran ola",
+"Guerreros de agua con cuernos de espuma y un pueblo de tejados azules.",
+"Titán de tormenta con dos olas por puños",
+"Mirada brillante, púas de espuma, runas en el pecho y rayos sobre el faro.",
+""
+],
+[
+"acorazados",
+"Flota de acero",
+"Marinos acorazados con anclas, calderas y cañones en los hombros.",
+"Acorazado andante con un ancla de arma",
+"Humean las chimeneas y giran los cañones de la base naval."
+],
+[
+"maelstrom",
+"Señores del maelstrom",
+"Caballeros del fondo con cuernos de coral y tridentes de luz.",
+"Señor del remolino, con el mar girando a sus pies",
+"Un torbellino sube por el centro de la capital."
+]
+]
+],
+[
+"colmillo",
+"Colmillo",
+"La manada de la luna",
+[
+[
+"dragones",
+"Clan del dragón",
+"Cazadores con calaveras de dragón por yelmo, costillas por coraza y un mandoble de colmillo.",
+"Dragón medieval de escamas oscuras que escupe fuego",
+"Dragón nuevo de cuatro patas y alas grandes, tropas vestidas de huesos y un torreón de piedra con el dragón posado.",
+"Que sea un dragón más medieval y que las tropas se vistan con huesos de dragones"
+],
+[
+"jabalies",
+"Jabalíes de guerra",
+"Jabalíes con hachas dobles, colmillos enormes y cresta roja.",
+"Gran jabalí acorazado",
+"Una cabeza de jabalí con púas preside el campamento."
+],
+[
+"sables",
+"Dientes de sable",
+"Tigres prehistóricos con garras de acero.",
+"Tigre dientes de sable",
+"La fiera acecha encima de la fortaleza de roca."
+]
+]
+],
+[
+"vispera",
+"Víspera",
+"Agujero negro",
+[
+[
+"caidos",
+"Ángeles caídos",
+"Plumas negras, halos rotos y espadas de luz roja.",
+"Serafín de seis alas con corona de espinas",
+"Todo el morado es ahora rojo, también el suelo, y las armaduras llevan pinchos.",
+"Cambia el morado por rojo"
+],
+[
+"verdugos",
+"Los verdugos",
+"Encapuchados de acero y rojo con hachas de ejecución.",
+"Verdugo gigante con su hacha",
+"La cuchilla sube y baja en la plaza."
+],
+[
+"sangre",
+"Señores de la sangre",
+"Vampiros con yelmo de murciélago y espadas rojas.",
+"Señor vampiro con las alas abiertas",
+"Los murciélagos vuelan delante de una luna roja."
+]
+]
+],
+[
+"aurea",
+"Áurea",
+"Rey Midas",
+[
+[
+"bestiaroja",
+"Descendientes de la bestia roja",
+"Guerreros con garras, crines negras y oro, hijos de una fiera de cuernos enormes.",
+"La bestia roja",
+"Su cabeza vigila desde lo alto del campamento."
+],
+[
+"solares",
+"Colosos del sol",
+"Gigantes de mármol y oro con el sol a la espalda.",
+"Coloso del sol con lanza de luz",
+"El sol gira detrás de la estatua."
+]
+]
+],
+[
+"abaco",
+"Ábaco",
+"Mechas de asalto",
+[
+[
+"cero",
+"Protocolo cero",
+"Máquinas negras de un solo ojo rojo con cuchillas de láser.",
+"Araña robot con drones",
+"Los anillos giran alrededor de la torre de control."
+],
+[
+"tiempo",
+"Amos del tiempo",
+"Autómatas de oro con relojes por cara y lanzas que paran el tiempo.",
+"Titán de relojería",
+"El péndulo se balancea y giran los engranajes."
+]
+]
+],
+[
+"cefira",
+"Céfira",
+"La ballena del cielo",
+[
+[
+"halcones",
+"Halcones de guerra",
+"Guerreros alados de azul, oro y acero.",
+"Gran halcón blindado",
+"El halcón de la torre abre las alas."
+],
+[
+"filos",
+"Filos del viento",
+"Espadachines enmascarados que pelean con dos hojas.",
+"Espíritu del viento sobre un tornado",
+"Las corrientes de aire giran alrededor del templo."
+]
+]
+],
+[
+"musgo",
+"Musgo",
+"Titanes de tormenta",
+[
+[
+"estampida",
+"La estampida de mármol",
+"Rinocerontes y elefantes tallados en mármol blanco con vetas de oro.",
+"Rinoceronte de mármol con una torre encima",
+"Mármol en tropas, casas y montañas, cuernos de oro y telas azul noche.",
+"Haz la estampida de mármol"
+],
+[
+"runicos",
+"Gólems rúnicos",
+"Piedra negra con runas verdes que laten.",
+"Gólem rúnico con maza",
+"Un cristal flota entre monolitos y giran las runas."
+],
+[
+"jade",
+"Guardianes de jade",
+"Leones guardianes de jade y oro con guadañas.",
+"León de jade",
+"El guardián ruge encima de la pagoda."
+]
+]
+],
+[
+"cienaga",
+"Ciénaga",
+"Jardín voraz",
+[
+[
+"ranas",
+"Clan de la rana",
+"Ranas ninja con catanas, máscaras y mirada asesina.",
+"Sapo de guerra con varias cabezas",
+"El jefe nuevo empieza con tres cabezas y le sale otra con cada tropa que derrota, hasta seis. Cada una lleva su cinta de un color.",
+"Pensar cómo representar que le crecen más cabezas"
+],
+[
+"basiliscos",
+"Nido de basiliscos",
+"Reptiles con cresta morada, cuernos de oro y mirada amarilla.",
+"Basilisco de tres cabezas, que llega a tener seis",
+"Las cabezas se mueven por encima del nido."
+],
+[
+"peste",
+"Cuervos de la peste",
+"Médicos de la peste con máscara de pico, plumas negras y guadaña.",
+"Cuervo de tres cabezas, que llega a tener seis",
+"Los cuervos dan vueltas a la torre."
+]
+]
+],
+[
+"escarcha",
+"Escarcha",
+"Señores de la ventisca",
+[
+[
+"mamuts",
+"Mamuts de hierro",
+"Mamuts con coraza, mazas de pinchos y colmillos de marfil.",
+"Mamut de asedio con una fortaleza encima",
+"Nieva sobre la fortaleza y se mueve la trompa."
+],
+[
+"glaciar",
+"Caballeros del glaciar",
+"Armaduras azul noche con espadas de hielo.",
+"Rey del glaciar con corona de hielo",
+"La montaña de hielo brilla y flotan las runas."
+]
+]
+],
+[
+"abisal",
+"Abisal",
+"Megalodón",
+[
+[
+"leviatan",
+"Leviatán",
+"Guerreros con escamas y aletas que adoran a una serpiente marina.",
+"Serpiente marina con cuernos de oro",
+"Mar más oscuro, cuernos y aletas afilados y runas alrededor de la bestia.",
+""
+],
+[
+"coraza",
+"Coraza carmesí",
+"Cangrejos blindados con pinzas por martillos.",
+"Cangrejo colosal",
+"Las pinzas de la fortaleza se abren y se cierran."
+],
+[
+"voltaje",
+"Voltaje profundo",
+"Anguilas eléctricas de negro y amarillo con lanzas que sueltan chispas.",
+"Anguila gigante enroscada",
+"Saltan rayos entre las bobinas y la torre."
+]
+]
+],
+[
+"selvana",
+"Selvana",
+"Bosque maldito",
+[
+[
+"zorros",
+"El clan del zorro",
+"Zorros guerreros con fuego azul, templos rojos y bosque de otoño.",
+"Zorro blanco de nueve colas con armadura",
+"Coraza negra, cuernos de oro, ojos encendidos y más fuego azul.",
+""
+],
+[
+"panteras",
+"Panteras de la noche",
+"Panteras negras con garras de esmeralda y oro.",
+"Gran pantera con marcas de luz",
+"La pantera vigila desde el templo entre antorchas."
+],
+[
+"espinas",
+"Reina de las espinas",
+"Caballeros de zarza con rosas rojas y espadas de hueso.",
+"La reina, con falda de pétalos y brazos de zarza",
+"Una rosa enorme late en el centro de la ciudad."
+]
+]
+],
+[
+"panal",
+"Panal",
+"La reina avispa",
+[
+[
+"hormigas",
+"El hormiguero",
+"Hormigas soldado de rojo sangre y negro, con mandíbulas que dan miedo.",
+"Hormiga reina con mandíbulas de hueso",
+"Colores más oscuros, pinchos en el lomo y ojos de brasa.",
+""
+],
+[
+"mantis",
+"Mantis asesinas",
+"Mantis de ojos rojos con guadañas por brazos.",
+"Mantis gigante",
+"La mantis de la torre afila sus hoces."
+],
+[
+"ciempies",
+"Ciempiés de guerra",
+"Guerreros de placas rojas con mandíbulas naranjas.",
+"Ciempiés colosal que se alza sobre su espiral",
+"El ciempiés se enrosca en la torre y mueve las patas."
+]
+]
+],
+[
+"brasa",
+"Brasa",
+"Fénix de guerra",
+[
+[
+"magma",
+"Titanes de magma",
+"Elementales sin nada de humano: rocas que flotan alrededor de un corazón de lava. El arquero es un cometa y el defensor, un muro.",
+"Titán de magma",
+"El corazón del volcán flota sobre el cráter entre rocas que giran."
+],
+[
+"obsidiana",
+"Bestias de obsidiana",
+"Toros elementales de cristal negro con fuego por dentro. El arquero es un ave de llamas.",
+"Toro de obsidiana en llamas",
+"Arde la cabeza del toro sobre el zigurat."
+]
+]
+],
+[
+"duna",
+"Duna",
+"Invasión alienígena",
+[
+[
+"esfinge",
+"Guardianes de la esfinge",
+"Chacales de negro, oro y turquesa que protegen una pirámide.",
+"Esfinge alada con máscara de guerra",
+"Cara nueva: máscara de oro y ónice, mirada rasgada, colmillos y cuernos.",
+"Cambia la cara de la esfinge a una más chula"
+],
+[
+"arena",
+"Reyes de arena",
+"Arena viva con máscaras de oro y espadas curvas.",
+"Coloso de arena que sale de un remolino",
+"La arena gira alrededor del trono."
+],
+[
+"cobras",
+"Cobras reales",
+"Cobras de negro, oro y turquesa con tridentes.",
+"Cobra real con dos guardianas",
+"La cobra gigante abre la boca sobre el palacio."
+]
+]
+],
+[
+"calaca",
+"Calaca",
+"Inframundo",
+[
+[
+"apocalipsis",
+"Jinetes del apocalipsis",
+"Segadores encapuchados con fuego verde y guadañas.",
+"La Parca, con calaveras en los hombros",
+"Dos guadañas gigantes se cruzan en la capital."
+],
+[
+"liche",
+"Reyes liche",
+"Nigromantes coronados de hielo azul y seda morada.",
+"Rey liche que flota con su báculo",
+"El liche levita sobre la torre entre runas y almas."
+]
+]
+],
+[
+"prisma",
+"Prisma",
+"Unicornios",
+[
+[
+"dragoncristal",
+"Dragones de cristal",
+"Guerreros de cristal violeta, turquesa y rosa.",
+"Dragón de cristal con las alas abiertas",
+"Un dragón aletea sobre las agujas de cristal."
+],
+[
+"espectro",
+"Prisma oscuro",
+"Caballeros negros con cresta y filo de arcoíris.",
+"Caballero del prisma oscuro",
+"Agujas negras con la punta de colores rodean un yelmo que flota."
+]
+]
+],
+[
+"confite",
+"Confite",
+"Desayuno en guerra",
+[
+[
+"salchichas",
+"La fiesta de las salchichas",
+"Salchichas con muy malas pulgas, tenedores de barbacoa y tapas de parrilla.",
+"Salchicha blindada con cuernos de acero",
+"Arde la gran parrilla y su jefe baila encima."
+],
+[
+"chiles",
+"Chiles del infierno",
+"Guindillas furiosas con hachas y dientes.",
+"Demonio de chile con alas y fuego",
+"Hierve el caldero de salsa."
+]
+]
+],
+[
+"farandula",
+"Farándula",
+"Ajedrez viviente",
+[
+[
+"peluches",
+"Peluches descosidos",
+"Ositos y conejos remendados que ya no son nada monos.",
+"Oso gigante con garras de acero",
+"Dientes, un ojo rojo encendido, clavos y una paleta mucho más oscura.",
+""
+],
+[
+"macabro",
+"Circo macabro",
+"Payasos siniestros con mazos de pinchos.",
+"Payaso gigante con globos de calavera",
+"La entrada de la carpa abre y cierra la boca."
+],
+[
+"gladiadores",
+"Gladiadores de la arena",
+"Gladiadores de bronce con tridentes y escudos.",
+"Campeón de la arena con escudo de pinchos",
+"El campeón de bronce preside el anfiteatro entre antorchas."
+]
+]
+]
+]

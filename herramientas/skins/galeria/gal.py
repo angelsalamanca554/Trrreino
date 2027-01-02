@@ -17,4 +17,6 @@ for id in sys.argv[1:]:
     A[0].save(f'/tmp/gal/pub/{id}_c.webp',save_all=True,append_images=A[1:],duration=ms,loop=0,quality=58,method=4,minimize_size=True)
     B[0].save(f'/tmp/gal/pub/{id}_G.webp',save_all=True,append_images=B[1:],duration=ms,loop=0,quality=62,method=4,minimize_size=True)
     for k in 'gad':junta(d,[k],m,H=170)[0].save(f'/tmp/gal/pub/{id}_{k}.webp',quality=82,method=6)
+    if 'h3' in m:
+        for k,q in zip(('h3','h4','h5','h6'),junta(d,['h3','h4','h5','h6'],m,H=190)):q.save(f'/tmp/gal/pub/{id}_{k}.webp',quality=82,method=6)
     print(id,A[0].size,B[0].size,*[os.path.getsize(f'/tmp/gal/pub/{id}_{x}.webp')//1024 for x in('c0','c','G0','G','g')])
